@@ -46,10 +46,10 @@ function makeCampaign(): CampaignRecord {
     status: 'ready',
     tone: 'professional',
     targetAudience: 'ops teams',
-    platforms: ['twitter', 'bluesky'],
+    platforms: ['linkedin', 'bluesky'],
     screenshots: [],
     posts: [
-      { id: 'p-tw', platform: 'twitter', content: 'Old tweet', hashtags: ['#old'], status: 'draft' },
+      { id: 'p-li', platform: 'linkedin', content: 'Old LinkedIn post', hashtags: ['#old'], status: 'draft' },
       { id: 'p-bs', platform: 'bluesky', content: 'Bluesky post', hashtags: [], status: 'draft' },
     ],
     createdAt: new Date().toISOString(),
@@ -89,26 +89,26 @@ describe('CampaignDetail — edit a post', () => {
   it('saves the edited post through the campaign update', async () => {
     renderPage()
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0])
-    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'New tweet' } })
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'New LinkedIn post' } })
     fireEvent.change(screen.getByLabelText('Hashtags'), { target: { value: '#new' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
     const posts = update.mock.calls[0][0].posts ?? []
-    expect(posts.find((p) => p.id === 'p-tw')).toMatchObject({ content: 'New tweet', hashtags: ['#new'] })
+    expect(posts.find((p) => p.id === 'p-li')).toMatchObject({ content: 'New LinkedIn post', hashtags: ['#new'] })
     expect(posts.find((p) => p.id === 'p-bs')).toMatchObject({ content: 'Bluesky post' })
-    expect(await screen.findByText('New tweet')).toBeInTheDocument()
+    expect(await screen.findByText('New LinkedIn post')).toBeInTheDocument()
   })
 
   it('reverts the text and shows the error when the save fails', async () => {
     update.mockRejectedValueOnce(new Error('Server said no'))
     renderPage()
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0])
-    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'New tweet' } })
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'New LinkedIn post' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText(/Server said no/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText('Old tweet')).toBeInTheDocument()
+    expect(screen.getByText('Old LinkedIn post')).toBeInTheDocument()
   })
 })

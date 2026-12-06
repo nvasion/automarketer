@@ -6,7 +6,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { LinkedInConnector } from '../../../src/services/social/platforms/LinkedInConnector'
-import { TwitterConnector } from '../../../src/services/social/platforms/TwitterConnector'
 import { FacebookConnector } from '../../../src/services/social/platforms/FacebookConnector'
 import { InstagramConnector } from '../../../src/services/social/platforms/InstagramConnector'
 
@@ -83,35 +82,6 @@ describe('connector media upload', () => {
     ]
     expect(share.shareMediaCategory).toBe('IMAGE')
     expect((share.media as Array<{ media: string }>)[0].media).toBe('urn:li:digitalmediaAsset:A')
-  })
-
-  it('Twitter uploads media and includes media_ids in the tweet', async () => {
-    fetchMock.mockImplementation((url: string) => {
-      if (url.includes('media.example.com')) return Promise.resolve(okBlob())
-      if (url.includes('upload.twitter.com')) return Promise.resolve(ok({ media_id_string: '999' }))
-      if (url.includes('/2/tweets')) return Promise.resolve(ok({ data: { id: 't1' } }))
-      return Promise.resolve(okBlob())
-    })
-
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    const res = await connector.post({ content: 'Hi', media: [{ url: IMAGE_URL }] }, CREDS)
-
-    expect(res.success).toBe(true)
-    const tweetCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/2/tweets'))!
-    expect(bodyOf(tweetCall).media).toEqual({ media_ids: ['999'] })
-  })
-
-  it('Twitter posts text only (no media field) when no images are attached', async () => {
-    fetchMock.mockImplementation((url: string) => {
-      if (url.includes('/2/tweets')) return Promise.resolve(ok({ data: { id: 't2' } }))
-      return Promise.resolve(ok({}))
-    })
-
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await connector.post({ content: 'No image' }, CREDS)
-
-    const tweetCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/2/tweets'))!
-    expect(bodyOf(tweetCall).media).toBeUndefined()
   })
 
   it('Facebook posts to /photos with the image url when media is attached', async () => {

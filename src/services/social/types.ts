@@ -61,7 +61,7 @@ export interface SocialPostRequest {
   /**
    * Image attachments for the post. Each must be a publicly-fetchable https URL.
    * Connectors upload or reference these per their platform's media model;
-   * per-platform limits apply (Instagram 1, Twitter up to 4, LinkedIn/Facebook
+   * per-platform limits apply (Instagram 1, LinkedIn/Facebook
    * the first image).
    */
   media?: SocialMedia[]
@@ -72,19 +72,6 @@ export interface SocialPostRequest {
   linkedIn?: {
     /** LinkedIn member URN of the author, e.g. "urn:li:person:abc123". */
     authorId: string
-  }
-  /** Reddit-specific options. */
-  reddit?: {
-    /**
-     * Target subreddit(s) to submit the post to. Accepts a single subreddit
-     * name or an array of names. "r/" prefixes are tolerated and stripped,
-     * e.g. "programming", "r/programming", or ["startups", "SaaS"].
-     */
-    subreddit: string | string[]
-    /** Post title (required for Reddit self-posts). */
-    title: string
-    /** Whether the post contains NSFW content. Defaults to false. */
-    nsfw?: boolean
   }
   /** Facebook-specific options. */
   facebook?: {
@@ -126,17 +113,10 @@ export interface SocialPostResult {
   success: boolean
   /** Platform that handled the post. */
   platform: Platform
-  /** Platform-assigned post / tweet / submission identifier. */
+  /** Platform-assigned post identifier. */
   postId?: string
   /** Direct URL to the published post, if available. */
   url?: string
-  /**
-   * Per-target results when a single request fans out to multiple targets
-   * (e.g. a Reddit post submitted to several subreddits). Present only when
-   * more than one target was posted to; `postId`/`url` then reflect the
-   * first submission.
-   */
-  submissions?: Array<{ target: string; postId?: string; url?: string }>
 }
 
 // ─── Credentials ──────────────────────────────────────────────────────────────

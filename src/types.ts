@@ -1,4 +1,4 @@
-export type Platform = 'linkedin' | 'twitter' | 'reddit' | 'facebook' | 'instagram' | 'bluesky'
+export type Platform = 'linkedin' | 'facebook' | 'instagram' | 'bluesky'
 
 export type PostStatus = 'draft' | 'scheduled' | 'published' | 'failed'
 
@@ -42,11 +42,6 @@ export interface Campaign {
   posts: GeneratedPost[]
   tone: Tone
   targetAudience: string
-  /**
-   * Subreddits to post to when the campaign targets Reddit (bare names,
-   * without "r/"). Required before a Reddit post can be published.
-   */
-  subreddits?: string[]
 }
 
 export interface PlatformConfig {

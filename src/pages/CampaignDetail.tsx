@@ -177,18 +177,6 @@ function CampaignDetail() {
         platformOptions = { authorId }
       }
 
-      if (post.platform === 'reddit') {
-        // Reddit submissions need target subreddit(s) and a title; both come
-        // from the campaign (the campaign name doubles as the post title).
-        const subreddits = campaign?.subreddits ?? []
-        if (subreddits.length === 0) {
-          throw new Error(
-            'No subreddits configured for this campaign. Add at least one subreddit via Edit Campaign.'
-          )
-        }
-        platformOptions = { subreddit: subreddits, title: campaign?.name ?? '' }
-      }
-
       // Resolve image attachments: the post's selected screenshots, or all of
       // the campaign's screenshots when the post has no explicit selection.
       // Only absolute http(s) URLs are usable server-side, so legacy blob: URLs

@@ -10,11 +10,12 @@
 //      so local development without a database still works within a session.
 //
 // The full CampaignRecord is stored as a JSONB document. Nested arrays (posts,
-// screenshots, platforms, subreddits) make a document model the pragmatic
+// screenshots, platforms) make a document model the pragmatic
 // choice over a fully normalized schema.
 
 import { getPool } from './connection.js';
 import type { CampaignRecord } from '../../src/db/schema.js';
+import { withoutRetiredPlatforms } from '../../src/db/retiredPlatforms.js';
 
 // In-memory fallback: Map<userId, Map<campaignId, CampaignRecord>>
 const memory = new Map<string, Map<string, CampaignRecord>>();
@@ -66,7 +67,7 @@ export const campaignStore = {
       'SELECT data FROM campaigns WHERE user_id = $1 ORDER BY created_at DESC',
       [userId],
     );
-    return rows.map((row) => row.data);
+    return rows.map((row) => withoutRetiredPlatforms(row.data));
   },
 
   /** Return a single campaign by id, or null when it does not exist. */
@@ -81,7 +82,7 @@ export const campaignStore = {
       'SELECT data FROM campaigns WHERE user_id = $1 AND id = $2',
       [userId, id],
     );
-    return rows.length > 0 ? rows[0].data : null;
+    return rows.length > 0 ? withoutRetiredPlatforms(rows[0].data) : null;
   },
 
   /**

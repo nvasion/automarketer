@@ -19,7 +19,7 @@ import type { PostRecord } from '../src/db/schema'
 function makePost(overrides: Partial<PostRecord> = {}): PostRecord {
   return {
     id: 'post-1',
-    platform: 'reddit',
+    platform: 'facebook',
     content: 'Test post content',
     hashtags: [],
     status: 'draft',
@@ -116,10 +116,10 @@ describe('PostCard — Republish button', () => {
       <PostCard
         post={publishedPost()}
         onRepublish={() => {}}
-        publishError="Reddit API error 503"
+        publishError="Facebook API error 503"
       />,
     )
-    expect(screen.getByText(/Reddit API error 503/)).toBeInTheDocument()
+    expect(screen.getByText(/Facebook API error 503/)).toBeInTheDocument()
   })
 })
 
@@ -176,13 +176,13 @@ describe('PostCard — editing', () => {
   })
 
   it('counts text plus hashtags against the platform limit and warns when over', () => {
-    // Twitter limit is 280
-    render(<PostCard post={makePost({ platform: 'twitter', content: 'x' })} onSave={vi.fn()} />)
+    // Bluesky limit is 300
+    render(<PostCard post={makePost({ platform: 'bluesky', content: 'x' })} onSave={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'a'.repeat(275) } })
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'a'.repeat(295) } })
     fireEvent.change(screen.getByLabelText('Hashtags'), { target: { value: '#tag' } })
-    // 275 + "\n\n" + "#tag" = 281
-    expect(screen.getByText('281/280 chars')).toBeInTheDocument()
+    // 295 + "\n\n" + "#tag" = 301
+    expect(screen.getByText('301/300 chars')).toBeInTheDocument()
     expect(screen.getByText(/shortened when published/i)).toBeInTheDocument()
   })
 

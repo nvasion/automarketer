@@ -44,10 +44,17 @@ describe('Public front page', () => {
   it('lists every supported platform with its character limit', () => {
     renderAt('/')
     const strip = screen.getByRole('list', { name: 'Platforms' })
-    for (const name of ['LinkedIn', 'Reddit', 'Facebook', 'Instagram', 'Bluesky']) {
+    const platforms: Array<[string, string]> = [
+      ['LinkedIn', '3,000 chars'],
+      ['Facebook', '63,206 chars'],
+      ['Instagram', '2,200 chars'],
+      ['Bluesky', '300 chars'],
+    ]
+    for (const [name, limit] of platforms) {
       expect(within(strip).getByText(name)).toBeInTheDocument()
+      expect(within(strip).getByText(limit)).toBeInTheDocument()
     }
-    expect(within(strip).getByText('280 chars')).toBeInTheDocument()
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(platforms.length)
   })
 
   it('shows the dashboard instead when signed in', () => {

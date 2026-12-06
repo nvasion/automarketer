@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback, useContext } from 'react'
 import type { PlatformConfig } from '../types'
 import { AuthContext } from '../contexts/AuthContext'
 import PlatformBadge from './PlatformBadge'
-import AgentWarningBadge from './AgentWarningBadge'
-import { isAgentAuthPlatform } from '../utils/agentAuthPlatforms'
 import { PLATFORM_CREDENTIAL_FIELDS, PLATFORM_OAUTH_CONFIG } from '../config/platformConfig'
 import { fetchPlatformClientIds } from '../services/platformConfigService'
 import type { PlatformClientIds } from '../services/platformConfigService'
@@ -141,7 +139,7 @@ function PlatformConnectionModal({ platform, onClose, onConnect }: Props) {
 
   /**
    * Generate a PKCE (RFC 7636) code_verifier / code_challenge pair using the
-   * Web Cryptography API.  Required by platforms such as Twitter/X that mandate
+   * Web Cryptography API.  Required by platforms that mandate
    * PKCE for public (non-confidential) OAuth 2.0 clients.
    */
   async function generatePKCEChallenge(): Promise<{ codeVerifier: string; codeChallenge: string }> {
@@ -395,7 +393,7 @@ function PlatformConnectionModal({ platform, onClose, onConnect }: Props) {
       // {STATE}        — a cryptographically random token bound to this request;
       //   validated in onMessage below to prevent CSRF attacks (RFC 6749 §10.12).
       // {CODE_CHALLENGE} — PKCE S256 challenge (RFC 7636); only present in URLs
-      //   that require PKCE (e.g. Twitter/X).
+      //   that require PKCE.
       const redirectUri = encodeURIComponent(`${window.location.origin}/oauth/callback`)
       const state = crypto.randomUUID()
 
@@ -485,7 +483,7 @@ function PlatformConnectionModal({ platform, onClose, onConnect }: Props) {
         // and stored the token — report failure otherwise, so the UI never
         // shows "Connected" for a connection that doesn't exist server-side.
         try {
-          // Forward the PKCE code_verifier when one was generated (Twitter/X);
+          // Forward the PKCE code_verifier when one was generated;
           // the server needs it to complete the token exchange.
           const verifierParam = codeVerifier
             ? `&code_verifier=${encodeURIComponent(codeVerifier)}`
@@ -597,11 +595,6 @@ function PlatformConnectionModal({ platform, onClose, onConnect }: Props) {
           <div className={styles.headerText}>
             <div className={styles.headerTitle}>Connect {platform.name}</div>
             <div className={styles.headerSubtitle}>{platform.description}</div>
-            {isAgentAuthPlatform(platform.id) && (
-              <div style={{ marginTop: '6px' }}>
-                <AgentWarningBadge size="sm" />
-              </div>
-            )}
           </div>
           {!isOAuthConnecting && (
             <button

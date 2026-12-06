@@ -6,11 +6,11 @@ describe('ExecutionLog', () => {
     const log = new ExecutionLog()
     log.record({
       jobId: 'job-1',
-      platform: 'twitter',
+      platform: 'bluesky',
       attempt: 1,
       outcome: 'success',
       durationMs: 25,
-      result: { success: true, platform: 'twitter', postId: 'tw-1' },
+      result: { success: true, platform: 'bluesky', postId: 'bs-1' },
     })
     log.record({
       jobId: 'job-2',
@@ -31,7 +31,7 @@ describe('ExecutionLog', () => {
     const log = new ExecutionLog()
     const entry = log.record({
       jobId: 'job-1',
-      platform: 'twitter',
+      platform: 'bluesky',
       attempt: 1,
       outcome: 'success',
       durationMs: 5,
@@ -43,10 +43,10 @@ describe('ExecutionLog', () => {
 
   it('filters by jobId, platform, and outcome', () => {
     const log = new ExecutionLog()
-    log.record({ jobId: 'a', platform: 'twitter', attempt: 1, outcome: 'success', durationMs: 1 })
-    log.record({ jobId: 'a', platform: 'twitter', attempt: 2, outcome: 'retry', durationMs: 1 })
+    log.record({ jobId: 'a', platform: 'bluesky', attempt: 1, outcome: 'success', durationMs: 1 })
+    log.record({ jobId: 'a', platform: 'bluesky', attempt: 2, outcome: 'retry', durationMs: 1 })
     log.record({ jobId: 'b', platform: 'linkedin', attempt: 1, outcome: 'failure', durationMs: 1 })
-    log.record({ jobId: 'c', platform: 'twitter', attempt: 1, outcome: 'rate_limited', durationMs: 0 })
+    log.record({ jobId: 'c', platform: 'bluesky', attempt: 1, outcome: 'rate_limited', durationMs: 0 })
 
     expect(log.forJob('a')).toHaveLength(2)
     expect(log.forPlatform('linkedin').map((e) => e.jobId)).toEqual(['b'])
@@ -57,20 +57,20 @@ describe('ExecutionLog', () => {
   it('size() reflects the number of recorded entries', () => {
     const log = new ExecutionLog()
     expect(log.size()).toBe(0)
-    log.record({ jobId: 'a', platform: 'twitter', attempt: 1, outcome: 'success', durationMs: 1 })
+    log.record({ jobId: 'a', platform: 'bluesky', attempt: 1, outcome: 'success', durationMs: 1 })
     expect(log.size()).toBe(1)
   })
 
   it('clear() empties the log', () => {
     const log = new ExecutionLog()
-    log.record({ jobId: 'a', platform: 'twitter', attempt: 1, outcome: 'success', durationMs: 1 })
+    log.record({ jobId: 'a', platform: 'bluesky', attempt: 1, outcome: 'success', durationMs: 1 })
     log.clear()
     expect(log.size()).toBe(0)
   })
 
   it('all() returns a copy — mutating it does not modify the log', () => {
     const log = new ExecutionLog()
-    log.record({ jobId: 'a', platform: 'twitter', attempt: 1, outcome: 'success', durationMs: 1 })
+    log.record({ jobId: 'a', platform: 'bluesky', attempt: 1, outcome: 'success', durationMs: 1 })
     const copy = log.all()
     copy.pop()
     expect(log.size()).toBe(1)
@@ -81,7 +81,7 @@ describe('ExecutionLog', () => {
       const log = new ExecutionLog()
       const entry = log.record({
         jobId: 'job-x',
-        platform: 'twitter',
+        platform: 'bluesky',
         attempt: 1,
         outcome: 'failure',
         durationMs: 5,
@@ -113,7 +113,7 @@ describe('ExecutionLog', () => {
       const log = new ExecutionLog()
       const entry = log.record({
         jobId: 'job-z',
-        platform: 'twitter',
+        platform: 'bluesky',
         attempt: 1,
         outcome: 'failure',
         durationMs: 5,
@@ -128,7 +128,7 @@ describe('ExecutionLog', () => {
       const log = new ExecutionLog()
       const entry = log.record({
         jobId: 'job-q',
-        platform: 'twitter',
+        platform: 'bluesky',
         attempt: 1,
         outcome: 'success',
         durationMs: 1,

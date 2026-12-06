@@ -39,8 +39,6 @@ const TABS: { id: SettingsTab; label: string; icon: string }[] = [
 
 const CONNECTED: Record<string, boolean> = {
   linkedin: false,
-  twitter: false,
-  reddit: false,
   facebook: false,
   instagram: false,
   bluesky: false,

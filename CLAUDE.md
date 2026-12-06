@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**AutoMarketer** — AI-powered social media marketing automation. Full-stack TypeScript: React 18 + Vite frontend, Express 5 API, PostgreSQL. Users create campaigns, generate platform-specific posts with AI, and publish/schedule them to LinkedIn, Twitter/X, Reddit, Facebook, Instagram, and Bluesky.
+**AutoMarketer** — AI-powered social media marketing automation. Full-stack TypeScript: React 18 + Vite frontend, Express 5 API, PostgreSQL. Users create campaigns, generate platform-specific posts with AI, and publish/schedule them to LinkedIn, Facebook, Instagram, and Bluesky. X and Reddit were removed on purpose (X costs money, Reddit blocks bots); they may return as paid plugins, see `docs/platform-plugins.md`. Old campaign documents can still name them: `src/db/retiredPlatforms.ts` strips them whenever a campaign is read, and the campaigns API strips them on save.
 
 ## Commands
 
@@ -49,7 +49,7 @@ JWT signed with `JWT_SECRET`, delivered exclusively in an `httpOnly` `auth_token
 Three pluggable layers, each behind an interface, each independently unit-tested:
 
 - **`ai/`** — `InferenceClient` interface with `OpenRouterClient` and `CustomEndpointClient` (any OpenAI-compatible endpoint) implementations; `ContentGenerationService` adds platform-aware prompts, hashtag parsing, and char-limit enforcement. Falls back to built-in template posts when no provider is configured, so the campaign wizard always works.
-- **`social/`** — `SocialConnector` interface; `BaseSocialConnector` provides shared `validateContent()`/`enforceLimit()` (word-boundary truncation, hashtag dropping). One connector per platform in `platforms/`, each calling the platform's official API and enforcing its character limit before sending. Reddit posts to multiple subreddits per campaign; partial multi-subreddit failures are non-retryable to prevent double-posting.
+- **`social/`** — `SocialConnector` interface; `BaseSocialConnector` provides shared `validateContent()`/`enforceLimit()` (word-boundary truncation, hashtag dropping). One connector per platform in `platforms/`, each calling the platform's official API and enforcing its character limit before sending.
 - **`queue/`** — pull-based `PostingQueueService`: callers invoke `tick()` (tests/cron) or `start()` for an internal poller. Exponential-backoff retry driven by `SocialError.retryable`; sliding-window per-platform `RateLimiter`; append-only `ExecutionLog` whose error messages pass through `sanitize.ts` (strips HTML, redacts tokens/secrets, truncates).
 
 ### OAuth for social platforms (shared-app model)

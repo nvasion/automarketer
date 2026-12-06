@@ -18,8 +18,8 @@ export const STEPS: Step[] = [
     title: 'Connect your accounts',
     where: 'Settings → Connected Platforms',
     body: 'Sign in to each network once with its own OAuth screen. AutoMarketer stores the access token for your account only, refreshes it when it expires, and never sees your password.',
-    shot: { name: 'platforms', path: '/settings', alt: 'Settings, Connected Platforms: LinkedIn, X, Reddit, Facebook, Instagram and Bluesky with Connect buttons' },
-    points: ['LinkedIn, X, Reddit, Facebook, Instagram and Bluesky', 'Bluesky uses AT Protocol OAuth with DPoP-bound tokens'],
+    shot: { name: 'platforms', path: '/settings', alt: 'Settings, Connected Platforms: LinkedIn, Facebook, Instagram and Bluesky with Connect buttons' },
+    points: ['LinkedIn, Facebook, Instagram and Bluesky', 'Bluesky uses AT Protocol OAuth with DPoP-bound tokens'],
   },
   {
     id: 'model',
@@ -40,14 +40,14 @@ export const STEPS: Step[] = [
     id: 'platforms',
     title: 'Pick the platforms and the tone',
     where: 'New Campaign → Platforms & tone',
-    body: 'Choose where the campaign goes and how it should sound: professional, casual, excited or informative. For Reddit, list the subreddits to post to.',
+    body: 'Choose where the campaign goes and how it should sound: professional, casual, excited or informative.',
     shot: { name: 'wizard-platforms', path: '/create', alt: 'New Campaign wizard, step 3: platform cards and tone choices' },
   },
   {
     id: 'review',
     title: 'Review a post for every platform',
     where: 'New Campaign → Generated content',
-    body: 'AutoMarketer writes one post per platform, each in that network’s voice and within its limit: 280 characters on X, 3,000 on LinkedIn, 2,200 on Instagram. Edit anything before you save.',
+    body: 'AutoMarketer writes one post per platform, each in that network’s voice and within its limit: 300 characters on Bluesky, 3,000 on LinkedIn, 2,200 on Instagram. Edit anything before you save.',
     shot: { name: 'wizard-review', path: '/create', alt: 'New Campaign wizard, step 4: a generated post for each selected platform with character counts' },
     points: ['Long posts are trimmed at a word boundary, never mid-word', 'Hashtags are kept whole: the post text is trimmed around them'],
   },
@@ -57,7 +57,6 @@ export const STEPS: Step[] = [
     where: 'Campaign → Publish All',
     body: 'Publish the whole campaign with Publish All, or one post at a time, through each platform’s official API. The dashboard, calendar and analytics then show what went out, where, and how it did.',
     shot: { name: 'campaign', path: '/campaigns', alt: 'A campaign page with a Publish All button, its platforms, post counts and each post with its status' },
-    points: ['Reddit posts to several subreddits; a partial failure is never retried, so nothing posts twice'],
   },
 ]
 
@@ -90,9 +89,8 @@ export const FEATURES: Array<{ title: string; body: string }> = [
 
 export const SHIPPED = [
   'Campaign wizard: brief, screenshots, platforms and tone, generated posts',
-  'One-click OAuth for LinkedIn, X, Reddit, Facebook, Instagram and Bluesky',
+  'One-click OAuth for LinkedIn, Facebook, Instagram and Bluesky',
   'Publishing through each platform’s official API, with limits enforced',
-  'Reddit campaigns across several subreddits',
   'OpenRouter and custom OpenAI-compatible endpoints, with a template fallback',
   'Dashboard, calendar and analytics',
   'Accounts with campaigns stored per user',
@@ -120,7 +118,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Which platforms, and what are the limits?',
-    a: 'LinkedIn (3,000 characters), X (280), Reddit (40,000), Facebook (63,206), Instagram (2,200) and Bluesky (300). Each post is checked against its platform’s limit before it is sent.',
+    a: 'LinkedIn (3,000 characters), Facebook (63,206), Instagram (2,200) and Bluesky (300). Each post is checked against its platform’s limit before it is sent.',
   },
   {
     q: 'Can posts go out on a schedule?',

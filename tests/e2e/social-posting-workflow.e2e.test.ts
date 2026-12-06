@@ -5,8 +5,8 @@
  * These tests exercise the complete posting pipeline:
  *   Content → enforceLimit() → Platform Connector → HTTP POST → SocialPostResult
  *
- * All five platform connectors (LinkedIn, Twitter/X, Reddit, Facebook,
- * Instagram) are covered.  The outbound HTTP layer is replaced with a fetch
+ * The LinkedIn, Facebook, and Instagram connectors are covered here, and the AI
+ * pipeline posts through Bluesky.  The outbound HTTP layer is replaced with a fetch
  * mock so tests run offline without real API credentials.
  *
  * Coverage goals:
@@ -22,11 +22,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { TwitterConnector, TWITTER_CHAR_LIMIT, TWITTER_API_BASE } from '../../src/services/social/platforms/TwitterConnector'
 import { LinkedInConnector, LINKEDIN_CHAR_LIMIT, LINKEDIN_API_BASE } from '../../src/services/social/platforms/LinkedInConnector'
-import { RedditConnector, REDDIT_CHAR_LIMIT, REDDIT_API_BASE } from '../../src/services/social/platforms/RedditConnector'
 import { FacebookConnector, FACEBOOK_CHAR_LIMIT, FACEBOOK_GRAPH_BASE } from '../../src/services/social/platforms/FacebookConnector'
 import { InstagramConnector, INSTAGRAM_CHAR_LIMIT, INSTAGRAM_GRAPH_BASE } from '../../src/services/social/platforms/InstagramConnector'
+import { BlueskyConnector, BLUESKY_CHAR_LIMIT, countGraphemes } from '../../src/services/social/platforms/BlueskyConnector'
+import type { BlueskyCredentials } from '../../src/services/social/platforms/BlueskyConnector'
 import { StaticCredentialProvider, SocialError } from '../../src/services/social/types'
 import { ContentGenerationService } from '../../src/services/ai/ContentGenerationService'
 import type { InferenceClient } from '../../src/services/ai/InferenceClient'
@@ -73,6 +73,7 @@ function makeRateLimitResponse(retryAfterSeconds?: number): Response {
 // ─── Credential helper ────────────────────────────────────────────────────────
 
 const TEST_CREDS = new StaticCredentialProvider('test-access-token')
+const FB_PAGE = { pageId: 'my-page-id-123' }
 
 // ─── Setup / teardown ─────────────────────────────────────────────────────────
 
@@ -88,86 +89,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// ─── Workflow 1: Twitter/X posting ───────────────────────────────────────────
-
-describe('Twitter/X posting workflow', () => {
-  it('posts a tweet and returns success with postId and URL', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'tweet-42', text: 'Hello world' } }))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-
-    const result = await connector.post(
-      { content: 'Hello world', hashtags: ['#OpenSource'] },
-      TEST_CREDS
-    )
-
-    expect(result.success).toBe(true)
-    expect(result.platform).toBe('twitter')
-    expect(result.postId).toBe('tweet-42')
-    expect(result.url).toContain('tweet-42')
-  })
-
-  it('sends the correct HTTP method and URL', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'twt-1' } }))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await connector.post({ content: 'Test tweet' }, TEST_CREDS)
-
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe(`${TWITTER_API_BASE}/2/tweets`)
-    expect(init.method).toBe('POST')
-  })
-
-  it('sends Authorization Bearer header', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'twt-1' } }))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await connector.post({ content: 'Test' }, new StaticCredentialProvider('my-bearer-token'))
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit & { headers: Record<string, string> }]
-    expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer my-bearer-token')
-  })
-
-  it('enforces the 280-character limit — oversized content is truncated before HTTP call', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'twt-1' } }))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    const oversized = 'word '.repeat(100).trim()
-
-    await connector.post({ content: oversized }, TEST_CREDS)
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const body = JSON.parse(init.body as string) as { text: string }
-    expect(body.text.length).toBeLessThanOrEqual(TWITTER_CHAR_LIMIT)
-  })
-
-  it('combines content and hashtags inline (Twitter convention)', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'twt-1' } }))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await connector.post({ content: 'Hello', hashtags: ['#AI', '#Launch'] }, TEST_CREDS)
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const body = JSON.parse(init.body as string) as { text: string }
-    // Twitter uses inline hashtags (space-separated, not double-newline)
-    expect(body.text).toBe('Hello #AI #Launch')
-  })
-
-  it('throws SocialError on non-ok response', async () => {
-    fetchMock.mockResolvedValue(makeErrorResponse(403, 'Forbidden'))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await expect(connector.post({ content: 'Test' }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
-  })
-
-  it('throws SocialError on network failure', async () => {
-    fetchMock.mockRejectedValue(new Error('Network unreachable'))
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    await expect(connector.post({ content: 'Test' }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
-  })
-
-  it('counts URLs as 23 characters (Twitter weighted count)', () => {
-    const connector = new TwitterConnector()
-    const url = 'https://example.com/very/long/path/that/exceeds/23/characters'
-    expect(connector.countCharacters(url)).toBe(23)
-  })
-})
-
-// ─── Workflow 2: LinkedIn posting ─────────────────────────────────────────────
+// ─── Workflow 1: LinkedIn posting ─────────────────────────────────────────────
 
 describe('LinkedIn posting workflow', () => {
   const linkedInRequest = {
@@ -238,93 +160,7 @@ describe('LinkedIn posting workflow', () => {
   })
 })
 
-// ─── Workflow 3: Reddit posting ───────────────────────────────────────────────
-
-describe('Reddit posting workflow', () => {
-  const redditRequest = {
-    content: 'A detailed Reddit post with Markdown **formatting** and bullet points.',
-    hashtags: [],
-    reddit: {
-      subreddit: 'programming',
-      title: 'AutoMarketer — automated marketing for developers',
-      nsfw: false,
-    },
-  }
-
-  it('posts a self-post and returns success with postId and URL', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({
-      json: { data: { id: 'abc123', url: 'https://reddit.com/r/programming/comments/abc123/' } }
-    }))
-    const connector = new RedditConnector({ maxRetries: 0 })
-    const result = await connector.post(redditRequest, TEST_CREDS)
-
-    expect(result.success).toBe(true)
-    expect(result.platform).toBe('reddit')
-    expect(result.postId).toBe('abc123')
-    expect(result.url).toContain('reddit.com')
-  })
-
-  it('sends POST to the Reddit submit endpoint', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ json: { data: { id: 'r1' } } }))
-    const connector = new RedditConnector({ maxRetries: 0 })
-    await connector.post(redditRequest, TEST_CREDS)
-
-    const [url] = fetchMock.mock.calls[0] as [string]
-    expect(url).toBe(`${REDDIT_API_BASE}/api/submit`)
-  })
-
-  it('includes subreddit, title, and text in the form body', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ json: { data: { id: 'r1' } } }))
-    const connector = new RedditConnector({ maxRetries: 0 })
-    await connector.post(redditRequest, TEST_CREDS)
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const params = new URLSearchParams(init.body as string)
-    expect(params.get('sr')).toBe('programming')
-    expect(params.get('title')).toBe('AutoMarketer — automated marketing for developers')
-    expect(params.get('text')).toContain('detailed Reddit post')
-    expect(params.get('kind')).toBe('self')
-  })
-
-  it('throws SocialError immediately when subreddit is missing', async () => {
-    const connector = new RedditConnector({ maxRetries: 0 })
-    await expect(
-      connector.post({ content: 'Post', reddit: { title: 'Title', subreddit: '' } }, TEST_CREDS)
-    ).rejects.toThrow('Reddit post requires request.reddit.subreddit')
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('throws SocialError immediately when title is missing', async () => {
-    const connector = new RedditConnector({ maxRetries: 0 })
-    await expect(
-      connector.post({ content: 'Post', reddit: { subreddit: 'test', title: '' } }, TEST_CREDS)
-    ).rejects.toThrow('Reddit post requires request.reddit.title')
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('throws SocialError for in-body Reddit API errors even on 200 response', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({
-      json: { errors: [['SUBREDDIT_NOEXIST', 'that subreddit doesn\'t exist', 'sr']], data: null }
-    }))
-    const connector = new RedditConnector({ maxRetries: 0 })
-    await expect(connector.post(redditRequest, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
-  })
-
-  it('enforces the 40,000-character limit', async () => {
-    fetchMock.mockResolvedValue(makeOkResponse({ json: { data: { id: 'r1' } } }))
-    const connector = new RedditConnector({ maxRetries: 0 })
-    const oversized = 'word '.repeat(10_000).trim()
-
-    await connector.post({ ...redditRequest, content: oversized }, TEST_CREDS)
-
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const params = new URLSearchParams(init.body as string)
-    const text = params.get('text') ?? ''
-    expect(text.length).toBeLessThanOrEqual(REDDIT_CHAR_LIMIT)
-  })
-})
-
-// ─── Workflow 4: Facebook posting ────────────────────────────────────────────
+// ─── Workflow 2: Facebook posting ────────────────────────────────────────────
 
 describe('Facebook posting workflow', () => {
   const facebookRequest = {
@@ -398,7 +234,7 @@ describe('Facebook posting workflow', () => {
   })
 })
 
-// ─── Workflow 5: Instagram posting ────────────────────────────────────────────
+// ─── Workflow 3: Instagram posting ────────────────────────────────────────────
 
 describe('Instagram posting workflow', () => {
   const instagramRequest = {
@@ -508,17 +344,17 @@ describe('Instagram posting workflow', () => {
   })
 })
 
-// ─── Workflow 6: Retry logic ──────────────────────────────────────────────────
+// ─── Workflow 4: Retry logic ──────────────────────────────────────────────────
 
 describe('Retry logic', () => {
   it('retries on 5xx responses and succeeds on a subsequent attempt', async () => {
     fetchMock
       .mockResolvedValueOnce(makeErrorResponse(503, 'Service unavailable'))
-      .mockResolvedValueOnce(makeOkResponse({ data: { id: 'twt-retry' } }))
+      .mockResolvedValueOnce(makeOkResponse({ id: 'fb-retry' }))
 
     // maxRetries=1 → 1 retry after the initial failure
-    const connector = new TwitterConnector({ maxRetries: 1, initialDelayMs: 0 })
-    const result = await connector.post({ content: 'Hello retry' }, TEST_CREDS)
+    const connector = new FacebookConnector({ maxRetries: 1, initialDelayMs: 0 })
+    const result = await connector.post({ content: 'Hello retry', facebook: FB_PAGE }, TEST_CREDS)
 
     expect(result.success).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -528,18 +364,18 @@ describe('Retry logic', () => {
     fetchMock.mockResolvedValue(makeErrorResponse(500, 'Internal server error'))
 
     // maxRetries=2 → 3 total attempts (initial + 2 retries)
-    const connector = new TwitterConnector({ maxRetries: 2, initialDelayMs: 0 })
-    await expect(connector.post({ content: 'Hello' }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
+    const connector = new FacebookConnector({ maxRetries: 2, initialDelayMs: 0 })
+    await expect(connector.post({ content: 'Hello', facebook: FB_PAGE }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
   it('retries on 429 rate-limit response with no Retry-After header', async () => {
     fetchMock
       .mockResolvedValueOnce(makeRateLimitResponse())
-      .mockResolvedValueOnce(makeOkResponse({ data: { id: 'twt-after-rate-limit' } }))
+      .mockResolvedValueOnce(makeOkResponse({ id: 'fb-after-rate-limit' }))
 
-    const connector = new TwitterConnector({ maxRetries: 1, initialDelayMs: 0 })
-    const result = await connector.post({ content: 'Hello' }, TEST_CREDS)
+    const connector = new FacebookConnector({ maxRetries: 1, initialDelayMs: 0 })
+    const result = await connector.post({ content: 'Hello', facebook: FB_PAGE }, TEST_CREDS)
     expect(result.success).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
@@ -547,8 +383,8 @@ describe('Retry logic', () => {
   it('does not retry on non-transient 4xx errors (0 additional attempts)', async () => {
     fetchMock.mockResolvedValue(makeErrorResponse(403, 'Forbidden'))
 
-    const connector = new TwitterConnector({ maxRetries: 3, initialDelayMs: 0 })
-    await expect(connector.post({ content: 'Hello' }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
+    const connector = new FacebookConnector({ maxRetries: 3, initialDelayMs: 0 })
+    await expect(connector.post({ content: 'Hello', facebook: FB_PAGE }, TEST_CREDS)).rejects.toBeInstanceOf(SocialError)
     // 403 is not retryable — only 1 attempt should be made
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -556,52 +392,52 @@ describe('Retry logic', () => {
   it('retries on network failures up to maxRetries', async () => {
     fetchMock
       .mockRejectedValueOnce(new Error('Network error'))
-      .mockResolvedValueOnce(makeOkResponse({ data: { id: 'twt-after-net' } }))
+      .mockResolvedValueOnce(makeOkResponse({ id: 'fb-after-net' }))
 
-    const connector = new TwitterConnector({ maxRetries: 1, initialDelayMs: 0 })
-    const result = await connector.post({ content: 'Hello' }, TEST_CREDS)
+    const connector = new FacebookConnector({ maxRetries: 1, initialDelayMs: 0 })
+    const result = await connector.post({ content: 'Hello', facebook: FB_PAGE }, TEST_CREDS)
     expect(result.success).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 
-// ─── Workflow 7: SocialError properties ───────────────────────────────────────
+// ─── Workflow 5: SocialError properties ───────────────────────────────────────
 
 describe('SocialError properties', () => {
   it('SocialError is an instance of Error', () => {
-    const err = new SocialError('Test error', { platform: 'twitter' })
+    const err = new SocialError('Test error', { platform: 'facebook' })
     expect(err).toBeInstanceOf(Error)
     expect(err.name).toBe('SocialError')
   })
 
   it('retryable=true for 429 and 5xx errors', async () => {
     fetchMock.mockResolvedValue(makeErrorResponse(429, 'Rate limited'))
-    const connector = new TwitterConnector({ maxRetries: 0 })
+    const connector = new FacebookConnector({ maxRetries: 0 })
 
-    const err = await connector.post({ content: 'Test' }, TEST_CREDS).catch((e) => e) as SocialError
+    const err = await connector.post({ content: 'Test', facebook: FB_PAGE }, TEST_CREDS).catch((e) => e) as SocialError
     expect(err.retryable).toBe(true)
     expect(err.httpStatus).toBe(429)
   })
 
   it('retryable=false for 4xx client errors', async () => {
     fetchMock.mockResolvedValue(makeErrorResponse(401, 'Unauthorized'))
-    const connector = new TwitterConnector({ maxRetries: 0 })
+    const connector = new FacebookConnector({ maxRetries: 0 })
 
-    const err = await connector.post({ content: 'Test' }, TEST_CREDS).catch((e) => e) as SocialError
+    const err = await connector.post({ content: 'Test', facebook: FB_PAGE }, TEST_CREDS).catch((e) => e) as SocialError
     expect(err.retryable).toBe(false)
     expect(err.httpStatus).toBe(401)
   })
 
   it('includes rawResponse in the error for debugging', async () => {
     fetchMock.mockResolvedValue(makeErrorResponse(422, 'Unprocessable entity'))
-    const connector = new TwitterConnector({ maxRetries: 0 })
+    const connector = new FacebookConnector({ maxRetries: 0 })
 
-    const err = await connector.post({ content: 'Test' }, TEST_CREDS).catch((e) => e) as SocialError
+    const err = await connector.post({ content: 'Test', facebook: FB_PAGE }, TEST_CREDS).catch((e) => e) as SocialError
     expect(err.rawResponse).toBe('Unprocessable entity')
   })
 })
 
-// ─── Workflow 8: StaticCredentialProvider ────────────────────────────────────
+// ─── Workflow 6: StaticCredentialProvider ────────────────────────────────────
 
 describe('StaticCredentialProvider', () => {
   it('returns the provided token as-is', async () => {
@@ -617,7 +453,7 @@ describe('StaticCredentialProvider', () => {
   })
 })
 
-// ─── Workflow 9: Full pipeline — AI generation → social post ─────────────────
+// ─── Workflow 7: Full pipeline — AI generation → social post ─────────────────
 
 describe('End-to-end: AI generation feeds into social posting', () => {
   /**
@@ -634,70 +470,84 @@ describe('End-to-end: AI generation feeds into social posting', () => {
     }
   }
 
+  /** Bluesky credentials stub: a static token plus a fixed DPoP proof. */
+  const BLUESKY_CREDS: BlueskyCredentials = {
+    getAccessToken: async () => 'test-access-token',
+    createDPoPProof: () => 'mock-dpop-proof',
+  }
+  const BLUESKY_TARGET = { did: 'did:plc:velocity', pdsUrl: 'https://bsky.social' }
+
   const CAMPAIGN_PARAMS: ContentGenerationParams = {
     campaignName: 'VelocityApp',
     websiteUrl: 'https://velocityapp.io',
     description: 'The fastest CI/CD pipeline for modern development teams',
     targetAudience: 'DevOps engineers',
-    platforms: ['twitter'],
+    platforms: ['bluesky'],
     tone: 'professional',
     emojiUsage: 'none',
     autoHashtags: true,
   }
 
-  it('generates a Twitter draft and posts it successfully', async () => {
-    // AI returns a well-formed tweet with hashtags
+  it('generates a Bluesky draft and posts it successfully', async () => {
+    // AI returns a well-formed short post with hashtags
     const inferenceClient = makeInferenceClient(
       'Supercharge your CI/CD with VelocityApp — 10× faster builds guaranteed.\n\n#DevOps #CICD #Velocity'
     )
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'pipeline-tweet-1' } }))
+    fetchMock.mockResolvedValue(
+      makeOkResponse({ uri: 'at://did:plc:velocity/app.bsky.feed.post/rkey1', cid: 'pipeline-cid-1' })
+    )
 
     const genSvc = new ContentGenerationService(inferenceClient)
-    const draft = await genSvc.generatePost('twitter', CAMPAIGN_PARAMS)
+    const draft = await genSvc.generatePost('bluesky', CAMPAIGN_PARAMS)
 
     // Verify the draft is shaped correctly
-    expect(draft.platform).toBe('twitter')
+    expect(draft.platform).toBe('bluesky')
     expect(draft.content).toContain('Supercharge your CI/CD')
     expect(draft.hashtags).toContain('#DevOps')
 
     // Post the draft via the connector
-    const connector = new TwitterConnector({ maxRetries: 0 })
+    const connector = new BlueskyConnector({ maxRetries: 0 })
     const result = await connector.post(
-      { content: draft.content, hashtags: draft.hashtags },
-      TEST_CREDS
+      { content: draft.content, hashtags: draft.hashtags, bluesky: BLUESKY_TARGET },
+      BLUESKY_CREDS
     )
 
     expect(result.success).toBe(true)
-    expect(result.platform).toBe('twitter')
-    expect(result.postId).toBe('pipeline-tweet-1')
+    expect(result.platform).toBe('bluesky')
+    expect(result.postId).toBe('pipeline-cid-1')
 
     // Verify the HTTP payload respects the char limit
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const body = JSON.parse(init.body as string) as { text: string }
-    expect(body.text.length).toBeLessThanOrEqual(TWITTER_CHAR_LIMIT)
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://bsky.social/xrpc/com.atproto.repo.createRecord')
+    const body = JSON.parse(init.body as string) as { record: { text: string } }
+    expect(body.record.text).toContain('#DevOps')
+    expect(countGraphemes(body.record.text)).toBeLessThanOrEqual(BLUESKY_CHAR_LIMIT)
   })
 
   it('handles oversized AI response — generation truncates, connector posts valid content', async () => {
-    // AI produces content that exceeds Twitter's 280-char limit
-    const twitterLimit = PLATFORM_CONFIGS.find((p) => p.id === 'twitter')!.charLimit
-    const oversized = 'word '.repeat(twitterLimit).trim()
+    // AI produces content that exceeds Bluesky's 300-character limit
+    const blueskyLimit = PLATFORM_CONFIGS.find((p) => p.id === 'bluesky')!.charLimit
+    expect(blueskyLimit).toBe(BLUESKY_CHAR_LIMIT)
+    const oversized = 'word '.repeat(blueskyLimit).trim()
     const inferenceClient = makeInferenceClient(oversized)
-    fetchMock.mockResolvedValue(makeOkResponse({ data: { id: 'truncated-tweet' } }))
+    fetchMock.mockResolvedValue(
+      makeOkResponse({ uri: 'at://did:plc:velocity/app.bsky.feed.post/rkey2', cid: 'truncated-cid' })
+    )
 
     const genSvc = new ContentGenerationService(inferenceClient)
-    const draft = await genSvc.generatePost('twitter', { ...CAMPAIGN_PARAMS, autoHashtags: false })
+    const draft = await genSvc.generatePost('bluesky', { ...CAMPAIGN_PARAMS, autoHashtags: false })
 
     // Content generation should have already truncated
-    expect(draft.content.length).toBeLessThanOrEqual(twitterLimit)
+    expect(draft.content.length).toBeLessThanOrEqual(blueskyLimit)
 
-    const connector = new TwitterConnector({ maxRetries: 0 })
-    const result = await connector.post({ content: draft.content }, TEST_CREDS)
+    const connector = new BlueskyConnector({ maxRetries: 0 })
+    const result = await connector.post({ content: draft.content, bluesky: BLUESKY_TARGET }, BLUESKY_CREDS)
     expect(result.success).toBe(true)
 
     // Confirm HTTP payload is within limit
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const body = JSON.parse(init.body as string) as { text: string }
-    expect(body.text.length).toBeLessThanOrEqual(TWITTER_CHAR_LIMIT)
+    const body = JSON.parse(init.body as string) as { record: { text: string } }
+    expect(countGraphemes(body.record.text)).toBeLessThanOrEqual(BLUESKY_CHAR_LIMIT)
   })
 
   it('generates posts for LinkedIn and verifies char limit in HTTP payload', async () => {

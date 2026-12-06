@@ -233,12 +233,12 @@ describe('Scheduler — Upcoming Posts sidebar', () => {
       status: 'ready',
       tone: 'casual',
       targetAudience: 'all',
-      platforms: ['twitter', 'linkedin'],
+      platforms: ['bluesky', 'linkedin'],
       screenshots: [],
       posts: [
         {
           id: 'p-draft',
-          platform: 'twitter',
+          platform: 'bluesky',
           content: 'Draft post',
           hashtags: [],
           status: 'draft',
@@ -270,12 +270,12 @@ describe('Scheduler — Upcoming Posts sidebar', () => {
       status: 'ready',
       tone: 'professional',
       targetAudience: 'all',
-      platforms: ['twitter'],
+      platforms: ['bluesky'],
       screenshots: [],
       posts: [
         {
           id: 'p-later',
-          platform: 'twitter',
+          platform: 'bluesky',
           content: 'Later post',
           hashtags: [],
           status: 'scheduled',
@@ -371,12 +371,12 @@ describe('Scheduler — day detail panel', () => {
       status: 'ready',
       tone: 'professional',
       targetAudience: 'all',
-      platforms: ['twitter'],
+      platforms: ['bluesky'],
       screenshots: [],
       posts: [
         {
           id: 'p-day28',
-          platform: 'twitter',
+          platform: 'bluesky',
           content: 'Post on the 28th',
           hashtags: [],
           status: 'scheduled',

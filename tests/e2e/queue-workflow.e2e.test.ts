@@ -13,7 +13,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { PostingQueueService } from '../../src/services/queue/PostingQueueService'
 import { RateLimiter } from '../../src/services/queue/RateLimiter'
-import { TwitterConnector } from '../../src/services/social/platforms/TwitterConnector'
+import { FacebookConnector } from '../../src/services/social/platforms/FacebookConnector'
 import { LinkedInConnector } from '../../src/services/social/platforms/LinkedInConnector'
 import { StaticCredentialProvider } from '../../src/services/social/types'
 
@@ -38,6 +38,7 @@ function errResponse(status: number, body = 'err'): Response {
 }
 
 const TEST_CREDS = new StaticCredentialProvider('e2e-token')
+const FB_PAGE = { pageId: 'page-123' }
 
 let fetchMock: ReturnType<typeof vi.fn>
 
@@ -52,42 +53,42 @@ afterEach(() => {
 })
 
 describe('Queue + real connectors — end-to-end', () => {
-  it('schedules and publishes a Twitter post via the queue', async () => {
-    fetchMock.mockResolvedValueOnce(okResponse({ data: { id: 'tw-99' } }))
+  it('schedules and publishes a Facebook post via the queue', async () => {
+    fetchMock.mockResolvedValueOnce(okResponse({ id: 'fb-99' }))
 
     // Disable connector-level retries so we exercise queue-level retry only.
-    const twitter = new TwitterConnector({ maxRetries: 0 })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
     const queue = new PostingQueueService({
-      connectors: { twitter },
-      credentials: { twitter: TEST_CREDS },
+      connectors: { facebook },
+      credentials: { facebook: TEST_CREDS },
       config: { retryInitialDelayMs: 0, retryMaxDelayMs: 0 },
     })
 
     const job = queue.schedule({
-      platform: 'twitter',
-      request: { content: 'Hello via queue!' },
+      platform: 'facebook',
+      request: { content: 'Hello via queue!', facebook: FB_PAGE },
     })
 
     const entries = await queue.tick()
     expect(entries).toHaveLength(1)
     expect(entries[0].outcome).toBe('success')
     expect(queue.store.get(job.id)?.status).toBe('succeeded')
-    expect(queue.store.get(job.id)?.result?.postId).toBe('tw-99')
+    expect(queue.store.get(job.id)?.result?.postId).toBe('fb-99')
   })
 
   it('retries a 500 response and succeeds on the next tick', async () => {
     fetchMock
       .mockResolvedValueOnce(errResponse(500, 'Server error'))
-      .mockResolvedValueOnce(okResponse({ data: { id: 'tw-retry' } }))
+      .mockResolvedValueOnce(okResponse({ id: 'fb-retry' }))
 
-    const twitter = new TwitterConnector({ maxRetries: 0 })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
     const queue = new PostingQueueService({
-      connectors: { twitter },
-      credentials: { twitter: TEST_CREDS },
+      connectors: { facebook },
+      credentials: { facebook: TEST_CREDS },
       config: { retryInitialDelayMs: 0, retryMaxDelayMs: 0, defaultMaxAttempts: 3 },
     })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'Retry me' } })
+    queue.schedule({ platform: 'facebook', request: { content: 'Retry me', facebook: FB_PAGE } })
 
     // First tick → retry
     let entries = await queue.tick()
@@ -99,18 +100,18 @@ describe('Queue + real connectors — end-to-end', () => {
   })
 
   it('does not call the connector when the platform is rate-limited', async () => {
-    const twitter = new TwitterConnector({ maxRetries: 0 })
-    const limiter = new RateLimiter({ twitter: { maxRequests: 1, windowMs: 3_600_000 } })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
+    const limiter = new RateLimiter({ facebook: { maxRequests: 1, windowMs: 3_600_000 } })
     // Pre-saturate
-    limiter.recordSend('twitter', Date.now())
+    limiter.recordSend('facebook', Date.now())
 
     const queue = new PostingQueueService({
-      connectors: { twitter },
-      credentials: { twitter: TEST_CREDS },
+      connectors: { facebook },
+      credentials: { facebook: TEST_CREDS },
       rateLimiter: limiter,
     })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'Rate-limited' } })
+    queue.schedule({ platform: 'facebook', request: { content: 'Rate-limited', facebook: FB_PAGE } })
     const entries = await queue.tick()
 
     expect(fetchMock).not.toHaveBeenCalled()
@@ -119,17 +120,17 @@ describe('Queue + real connectors — end-to-end', () => {
 
   it('drains multiple platforms in a single tick', async () => {
     fetchMock
-      .mockResolvedValueOnce(okResponse({ data: { id: 'tw-1' } }))
+      .mockResolvedValueOnce(okResponse({ id: 'fb-1' }))
       .mockResolvedValueOnce(okResponse({ id: 'li-1' }))
 
-    const twitter = new TwitterConnector({ maxRetries: 0 })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
     const linkedin = new LinkedInConnector({ maxRetries: 0 })
     const queue = new PostingQueueService({
-      connectors: { twitter, linkedin },
-      credentials: { twitter: TEST_CREDS, linkedin: TEST_CREDS },
+      connectors: { facebook, linkedin },
+      credentials: { facebook: TEST_CREDS, linkedin: TEST_CREDS },
     })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'tweet' } })
+    queue.schedule({ platform: 'facebook', request: { content: 'Facebook update', facebook: FB_PAGE } })
     queue.schedule({
       platform: 'linkedin',
       request: {
@@ -147,16 +148,16 @@ describe('Queue + real connectors — end-to-end', () => {
     fetchMock
       .mockResolvedValueOnce(errResponse(500))
       .mockResolvedValueOnce(errResponse(500))
-      .mockResolvedValueOnce(okResponse({ data: { id: 'tw-final' } }))
+      .mockResolvedValueOnce(okResponse({ id: 'fb-final' }))
 
-    const twitter = new TwitterConnector({ maxRetries: 0 })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
     const queue = new PostingQueueService({
-      connectors: { twitter },
-      credentials: { twitter: TEST_CREDS },
+      connectors: { facebook },
+      credentials: { facebook: TEST_CREDS },
       config: { retryInitialDelayMs: 0, retryMaxDelayMs: 0, defaultMaxAttempts: 5 },
     })
 
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'audit me' } })
+    const job = queue.schedule({ platform: 'facebook', request: { content: 'audit me', facebook: FB_PAGE } })
     await queue.tick()
     await queue.tick()
     await queue.tick()
@@ -170,14 +171,14 @@ describe('Queue + real connectors — end-to-end', () => {
   it('marks a job failed after retries are exhausted (queue level)', async () => {
     fetchMock.mockResolvedValue(errResponse(503))
 
-    const twitter = new TwitterConnector({ maxRetries: 0 })
+    const facebook = new FacebookConnector({ maxRetries: 0 })
     const queue = new PostingQueueService({
-      connectors: { twitter },
-      credentials: { twitter: TEST_CREDS },
+      connectors: { facebook },
+      credentials: { facebook: TEST_CREDS },
       config: { retryInitialDelayMs: 0, retryMaxDelayMs: 0, defaultMaxAttempts: 2 },
     })
 
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'doomed' } })
+    const job = queue.schedule({ platform: 'facebook', request: { content: 'doomed', facebook: FB_PAGE } })
     await queue.tick() // retry
     await queue.tick() // failure
     expect(queue.store.get(job.id)?.status).toBe('failed')

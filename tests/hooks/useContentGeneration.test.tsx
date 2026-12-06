@@ -41,7 +41,7 @@ vi.mock('../../src/config/aiConfig', async (importOriginal) => {
 
 const MOCK_DRAFTS: GeneratedPostDraft[] = [
   { platform: 'linkedin', content: 'LinkedIn post', hashtags: ['#test'] },
-  { platform: 'twitter', content: 'Tweet', hashtags: [] },
+  { platform: 'bluesky', content: 'Bluesky post', hashtags: [] },
 ]
 
 const BASE_OPTIONS = {
@@ -49,7 +49,7 @@ const BASE_OPTIONS = {
   websiteUrl: 'https://example.com',
   description: 'A product description',
   targetAudience: 'Developers',
-  platforms: ['linkedin', 'twitter'] as const,
+  platforms: ['linkedin', 'bluesky'] as const,
   tone: 'professional' as const,
 }
 
@@ -86,7 +86,7 @@ describe('useContentGeneration', () => {
 
     expect(posts).toHaveLength(2)
     expect(posts[0].platform).toBe('linkedin')
-    expect(posts[1].platform).toBe('twitter')
+    expect(posts[1].platform).toBe('bluesky')
   })
 
   it('sets loading=true during generation and false afterwards', async () => {

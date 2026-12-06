@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { requireAuth } from '../middleware/auth.js';
 import { campaignStore } from '../db/campaignsTable.js';
-import { isValidSubredditName, normalizeSubreddits } from '../../src/utils/subreddits.js';
+import { withoutRetiredPlatforms } from '../../src/db/retiredPlatforms.js';
 import type {
   CampaignRecord,
   CreateCampaignInput,
@@ -51,15 +51,6 @@ function validateWebsiteUrl(url: string): void {
   validateLength('websiteUrl', url);
 }
 
-function validateSubreddits(input: string | string[]): void {
-  for (const name of normalizeSubreddits(input)) {
-    if (!isValidSubredditName(name)) {
-      throw new ValidationError(
-        `Invalid subreddit "${name}": names may only contain letters, digits, and underscores (max 21 characters)`,
-      );
-    }
-  }
-}
 
 function validateCreate(input: CreateCampaignInput): void {
   if (!input.name || input.name.trim().length === 0) {
@@ -69,7 +60,6 @@ function validateCreate(input: CreateCampaignInput): void {
   validateLength('description', input.description ?? '');
   validateLength('targetAudience', input.targetAudience ?? '');
   if (input.websiteUrl) validateWebsiteUrl(input.websiteUrl);
-  if (input.subreddits !== undefined) validateSubreddits(input.subreddits);
 }
 
 function validateUpdate(patch: UpdateCampaignInput): void {
@@ -80,7 +70,6 @@ function validateUpdate(patch: UpdateCampaignInput): void {
   if (patch.description !== undefined) validateLength('description', patch.description);
   if (patch.targetAudience !== undefined) validateLength('targetAudience', patch.targetAudience);
   if (patch.websiteUrl !== undefined) validateWebsiteUrl(patch.websiteUrl);
-  if (patch.subreddits !== undefined) validateSubreddits(patch.subreddits);
 }
 
 /** Map a validation failure to a 400 response; rethrow anything else. */
@@ -126,18 +115,17 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     validateCreate(input);
 
     const now = new Date().toISOString();
-    const { subreddits, ...rest } = input;
-    const normalized = normalizeSubreddits(subreddits);
-    const record: CampaignRecord = {
-      ...rest,
-      platforms: rest.platforms ?? [],
-      screenshots: rest.screenshots ?? [],
-      posts: rest.posts ?? [],
-      ...(normalized.length > 0 && { subreddits: normalized }),
+    // A browser still running a bundle from before X/Reddit were removed can
+    // send them; drop them rather than store platforms the app can't publish to.
+    const record: CampaignRecord = withoutRetiredPlatforms({
+      ...input,
+      platforms: input.platforms ?? [],
+      screenshots: input.screenshots ?? [],
+      posts: input.posts ?? [],
       id: randomUUID(),
       createdAt: now,
       updatedAt: now,
-    };
+    });
     await campaignStore.upsert(req.user!.sub, record);
     res.status(201).json(record);
   } catch (err) {
@@ -157,15 +145,13 @@ router.patch('/:id', async (req: Request<{ id: string }>, res: Response): Promis
       return;
     }
 
-    const { subreddits, ...rest } = patch;
-    const updated: CampaignRecord = {
+    const updated: CampaignRecord = withoutRetiredPlatforms({
       ...existing,
-      ...rest,
-      ...(subreddits !== undefined && { subreddits: normalizeSubreddits(subreddits) }),
+      ...patch,
       id: existing.id, // id and creation time are immutable
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
-    };
+    });
     await campaignStore.upsert(req.user!.sub, updated);
     res.json(updated);
   } catch (err) {

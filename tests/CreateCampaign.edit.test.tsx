@@ -111,7 +111,7 @@ function renderPage(): void {
  * Drive the wizard through steps 1–3 and click "Generate with AI".
  *
  * `platforms` controls which platforms end up selected. The component defaults
- * to `['linkedin', 'twitter']`, so we first deselect those defaults, then
+ * to `['linkedin', 'bluesky']`, so we first deselect those defaults, then
  * select the requested set. Clicking a platform tile toggles its membership, so
  * we only toggle the platforms that differ from the desired final set (toggling
  * an already-desired platform would deselect it).
@@ -135,11 +135,11 @@ function fillWizardAndClickGenerate(platforms: Platform[]): void {
   // Step 2: screenshots — skip
   fireEvent.click(screen.getByText('Continue →'))
 
-  // Step 3: platforms & tone. The default selection is linkedin + twitter.
+  // Step 3: platforms & tone. The default selection is linkedin + bluesky.
   // Toggle each platform whose membership must change to reach the desired set.
   const desired = new Set<Platform>(platforms)
   for (const p of PLATFORM_CONFIGS) {
-    const isDefaultSelected = p.id === 'linkedin' || p.id === 'twitter'
+    const isDefaultSelected = p.id === 'linkedin' || p.id === 'bluesky'
     const wantSelected = desired.has(p.id)
     if (isDefaultSelected !== wantSelected) {
       fireEvent.click(screen.getByText(p.name))
@@ -187,54 +187,54 @@ describe('CreateCampaign — editing generated posts', () => {
   // ── Controlled textarea + char counter ────────────────────────────────────
 
   it('renders an editable textarea for each generated platform', async () => {
-    fillWizardAndClickGenerate(['linkedin', 'twitter'])
+    fillWizardAndClickGenerate(['linkedin', 'bluesky'])
     await waitForReviewStep('linkedin')
 
     const li = getPostTextarea('linkedin')
-    const tw = getPostTextarea('twitter')
+    const bs = getPostTextarea('bluesky')
     expect(li).toBeDefined()
-    expect(tw).toBeDefined()
+    expect(bs).toBeDefined()
     // The fallback templates are non-empty, so the textareas start populated.
     expect(li.value.length).toBeGreaterThan(0)
-    expect(tw.value.length).toBeGreaterThan(0)
+    expect(bs.value.length).toBeGreaterThan(0)
   })
 
   it('updates the live character counter as the user edits', async () => {
-    fillWizardAndClickGenerate(['twitter'])
-    await waitForReviewStep('twitter')
+    fillWizardAndClickGenerate(['bluesky'])
+    await waitForReviewStep('bluesky')
 
-    const cfg = PLATFORM_CONFIGS.find((p) => p.id === 'twitter')!
-    const textarea = getPostTextarea('twitter')
+    const cfg = PLATFORM_CONFIGS.find((p) => p.id === 'bluesky')!
+    const textarea = getPostTextarea('bluesky')
     const initialCount = textarea.value.length
     expect(screen.getByText(`${initialCount}/${cfg.charLimit} chars`)).toBeDefined()
 
     // Append text and confirm the counter reflects the new length.
-    fireEvent.change(textarea, { target: { value: 'A short tweet.' } })
-    const newCount = 'A short tweet.'.length
+    fireEvent.change(textarea, { target: { value: 'A short post.' } })
+    const newCount = 'A short post.'.length
     expect(screen.getByText(`${newCount}/${cfg.charLimit} chars`)).toBeDefined()
   })
 
   it('enforces platform-specific character limits via maxLength', async () => {
-    fillWizardAndClickGenerate(['twitter', 'linkedin'])
-    await waitForReviewStep('twitter')
+    fillWizardAndClickGenerate(['bluesky', 'linkedin'])
+    await waitForReviewStep('bluesky')
 
-    const tw = getPostTextarea('twitter')
+    const bs = getPostTextarea('bluesky')
     const li = getPostTextarea('linkedin')
-    const twLimit = PLATFORM_CONFIGS.find((p) => p.id === 'twitter')!.charLimit
+    const bsLimit = PLATFORM_CONFIGS.find((p) => p.id === 'bluesky')!.charLimit
     const liLimit = PLATFORM_CONFIGS.find((p) => p.id === 'linkedin')!.charLimit
 
-    expect(tw.maxLength).toBe(twLimit)
+    expect(bs.maxLength).toBe(bsLimit)
     expect(li.maxLength).toBe(liLimit)
     // Limits differ across platforms (proves platform-specific enforcement).
-    expect(twLimit).not.toBe(liLimit)
+    expect(bsLimit).not.toBe(liLimit)
   })
 
   it('marks the character counter red when the content exceeds the limit', async () => {
-    fillWizardAndClickGenerate(['twitter'])
-    await waitForReviewStep('twitter')
+    fillWizardAndClickGenerate(['bluesky'])
+    await waitForReviewStep('bluesky')
 
-    const cfg = PLATFORM_CONFIGS.find((p) => p.id === 'twitter')!
-    const textarea = getPostTextarea('twitter')
+    const cfg = PLATFORM_CONFIGS.find((p) => p.id === 'bluesky')!
+    const textarea = getPostTextarea('bluesky')
 
     // Exactly at the limit → counter is NOT red.
     fireEvent.change(textarea, { target: { value: 'x'.repeat(cfg.charLimit) } })
@@ -253,11 +253,11 @@ describe('CreateCampaign — editing generated posts', () => {
   // ── State persistence + save ───────────────────────────────────────────────
 
   it('persists user edits into state and saves them on "Save Campaign"', async () => {
-    fillWizardAndClickGenerate(['twitter'])
-    await waitForReviewStep('twitter')
+    fillWizardAndClickGenerate(['bluesky'])
+    await waitForReviewStep('bluesky')
 
-    const textarea = getPostTextarea('twitter')
-    const edited = 'My hand-edited tweet content.'
+    const textarea = getPostTextarea('bluesky')
+    const edited = 'My hand-edited post content.'
     fireEvent.change(textarea, { target: { value: edited } })
 
     // Mock createCampaign to resolve with a record so navigation proceeds.
@@ -272,15 +272,15 @@ describe('CreateCampaign — editing generated posts', () => {
     const savedArg = mockCreateCampaign.mock.calls[0][0] as {
       posts: { platform: Platform; content: string }[]
     }
-    const twitterPost = savedArg.posts.find((p) => p.platform === 'twitter')
-    expect(twitterPost).toBeDefined()
+    const blueskyPost = savedArg.posts.find((p) => p.platform === 'bluesky')
+    expect(blueskyPost).toBeDefined()
     // The user's edit must be what gets saved — not the original template.
-    expect(twitterPost!.content).toBe(edited)
+    expect(blueskyPost!.content).toBe(edited)
   })
 
   it('shows a save error and keeps the page mounted when createCampaign rejects', async () => {
-    fillWizardAndClickGenerate(['twitter'])
-    await waitForReviewStep('twitter')
+    fillWizardAndClickGenerate(['bluesky'])
+    await waitForReviewStep('bluesky')
 
     mockCreateCampaign.mockRejectedValueOnce(new Error('Server is down'))
     fireEvent.click(screen.getByText('Save Campaign ✓'))
@@ -289,7 +289,7 @@ describe('CreateCampaign — editing generated posts', () => {
       expect(screen.getByText('Server is down')).toBeDefined()
     })
     // The review step (with textareas) must still be present so edits aren't lost.
-    expect(getPostTextarea('twitter')).toBeDefined()
+    expect(getPostTextarea('bluesky')).toBeDefined()
   })
 
   // ── Regeneration semantics (AI path) ───────────────────────────────────────
@@ -317,38 +317,38 @@ describe('CreateCampaign — editing generated posts', () => {
     // Real AI path: key present → generate() is called.
     aiConfigState.hasApiKey = true
     mockGenerate.mockResolvedValueOnce([
-      { platform: 'twitter' as Platform, content: 'AI draft tweet.', hashtags: [] },
+      { platform: 'bluesky' as Platform, content: 'AI draft post.', hashtags: [] },
     ])
 
-    fillWizardAndClickGenerate(['twitter'])
-    await waitForReviewStep('twitter')
-    expect(getPostTextarea('twitter').value).toBe('AI draft tweet.')
+    fillWizardAndClickGenerate(['bluesky'])
+    await waitForReviewStep('bluesky')
+    expect(getPostTextarea('bluesky').value).toBe('AI draft post.')
 
     // User edits the regenerated draft directly in the text field.
-    fireEvent.change(getPostTextarea('twitter'), {
+    fireEvent.change(getPostTextarea('bluesky'), {
       target: { value: 'Edited after regen.' },
     })
-    expect(getPostTextarea('twitter').value).toBe('Edited after regen.')
+    expect(getPostTextarea('bluesky').value).toBe('Edited after regen.')
 
     // A second regeneration produces different content. Regeneration
     // replaces state with the new draft (expected semantics), and the
     // controlled textarea immediately reflects the new value.
     mockGenerate.mockResolvedValueOnce([
-      { platform: 'twitter' as Platform, content: 'Freshly regenerated draft.', hashtags: [] },
+      { platform: 'bluesky' as Platform, content: 'Freshly regenerated draft.', hashtags: [] },
     ])
 
     // Go back to step 3 and regenerate again.
     fireEvent.click(screen.getByText('← Back'))
     fireEvent.click(screen.getByText(/Generate with AI/))
     await waitFor(() => {
-      expect(getPostTextarea('twitter').value).toBe('Freshly regenerated draft.')
+      expect(getPostTextarea('bluesky').value).toBe('Freshly regenerated draft.')
     })
 
     // After the new regeneration the user can again edit directly.
-    fireEvent.change(getPostTextarea('twitter'), {
+    fireEvent.change(getPostTextarea('bluesky'), {
       target: { value: 'Final edited version.' },
     })
-    expect(getPostTextarea('twitter').value).toBe('Final edited version.')
+    expect(getPostTextarea('bluesky').value).toBe('Final edited version.')
   })
 
   it('propagates generation errors and stays on the platforms step for retry', async () => {
@@ -357,7 +357,7 @@ describe('CreateCampaign — editing generated posts', () => {
     mockErrorRef.current = 'Upstream provider timed out'
     mockGenerate.mockRejectedValueOnce(new Error('Upstream provider timed out'))
 
-    fillWizardAndClickGenerate(['twitter'])
+    fillWizardAndClickGenerate(['bluesky'])
 
     // The component catches the error and resets to step 3 so the user can
     // see the error banner and retry. The review textareas must NOT be present.

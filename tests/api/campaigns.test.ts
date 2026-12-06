@@ -33,7 +33,7 @@ const SAMPLE_INPUT: CreateCampaignInput = {
   status: 'draft',
   tone: 'casual',
   targetAudience: 'testers',
-  platforms: ['twitter'],
+  platforms: ['bluesky'],
   screenshots: [],
   posts: [],
 }
@@ -47,7 +47,7 @@ function record(overrides: Partial<CampaignRecord> = {}): CampaignRecord {
     status: 'draft',
     tone: 'casual',
     targetAudience: 'testers',
-    platforms: ['twitter'],
+    platforms: ['bluesky'],
     screenshots: [],
     posts: [],
     createdAt: '2025-01-01T00:00:00.000Z',
@@ -129,7 +129,7 @@ describe('fetchCampaignStats()', () => {
         posts: [
           {
             id: 'p1',
-            platform: 'twitter',
+            platform: 'bluesky',
             content: 'hi',
             hashtags: [],
             status: 'published',
@@ -147,7 +147,7 @@ describe('fetchCampaignStats()', () => {
     expect(stats.totalPostsPublished).toBe(1)
     expect(stats.totalEngagements).toBe(10)
     expect(stats.avgEngagementRate).toBe(10) // 10 / 100 * 100
-    expect(stats.topPlatform).toBe('twitter')
+    expect(stats.topPlatform).toBe('bluesky')
   })
 })
 

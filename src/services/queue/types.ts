@@ -158,16 +158,12 @@ export interface RateLimitConfig {
  *
  * Sources:
  *  - LinkedIn:  ~150 posts/24h for personal accounts (community management API).
- *  - Twitter/X: 17 tweets / 24h for free tier; 300 / 3 h for premium app.
  *               We use the free-tier ceiling as a safe default.
- *  - Reddit:    ~1 submission per 10 min from any single account.
  *  - Facebook:  ~200 posts per page per hour (Graph API).
  *  - Instagram: 25 media publishes per IG user account per 24 h.
  */
 export const DEFAULT_RATE_LIMITS: Record<Platform, RateLimitConfig> = {
   linkedin: { maxRequests: 150, windowMs: 24 * 60 * 60 * 1_000 },
-  twitter: { maxRequests: 17, windowMs: 24 * 60 * 60 * 1_000 },
-  reddit: { maxRequests: 1, windowMs: 10 * 60 * 1_000 },
   facebook: { maxRequests: 200, windowMs: 60 * 60 * 1_000 },
   instagram: { maxRequests: 25, windowMs: 24 * 60 * 60 * 1_000 },
   // Bluesky (AT Protocol) does not publish strict rate limits; 300 posts / 24 h

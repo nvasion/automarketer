@@ -20,7 +20,7 @@ const DEV_FALLBACK_SECRET = 'dev-secret-change-in-production';
  *  the same Meta app as Facebook, so it shares Facebook's credentials.
  *  Bluesky uses AT Protocol OAuth where the client_id is the URL of the client
  *  metadata document (BLUESKY_CLIENT_ID env var); no client secret is needed. */
-export const OAUTH_PLATFORMS = ['linkedin', 'twitter', 'reddit', 'facebook', 'instagram', 'bluesky'] as const;
+export const OAUTH_PLATFORMS = ['linkedin', 'facebook', 'instagram', 'bluesky'] as const;
 export type OAuthPlatform = (typeof OAUTH_PLATFORMS)[number];
 
 /** Maps a platform to the env-var prefix that holds its credentials. Instagram

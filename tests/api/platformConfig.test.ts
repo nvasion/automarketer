@@ -21,8 +21,7 @@ const app = createApp();
 // around each test so they never leak between tests or into other suites.
 const CLIENT_ID_VARS = [
   'LINKEDIN_CLIENT_ID',
-  'TWITTER_CLIENT_ID',
-  'REDDIT_CLIENT_ID',
+  'BLUESKY_CLIENT_ID',
   'META_CLIENT_ID',
 ] as const;
 
@@ -74,10 +73,18 @@ describe('GET /api/platform-config', () => {
     expect(res.status).toBe(200);
     const keys = Object.keys(res.body as Record<string, string>);
     expect(keys).toContain('linkedin');
-    expect(keys).toContain('twitter');
-    expect(keys).toContain('reddit');
     expect(keys).toContain('facebook');
     expect(keys).toContain('instagram');
+    expect(keys).toContain('bluesky');
+    expect(keys).toHaveLength(4);
+  });
+
+  it('does not serve the removed X (twitter) and Reddit platforms', async () => {
+    const cookie = await registerAndLogin();
+    const res = await request(app).get('/api/platform-config').set('Cookie', cookie);
+    const keys = Object.keys(res.body as Record<string, string>);
+    expect(keys).not.toContain('twitter');
+    expect(keys).not.toContain('reddit');
   });
 
   it('returns JSON content-type', async () => {
@@ -91,8 +98,7 @@ describe('GET /api/platform-config', () => {
     const res = await request(app).get('/api/platform-config').set('Cookie', cookie);
     const body = res.body as Record<string, string>;
     expect(body.linkedin).toBe('');
-    expect(body.twitter).toBe('');
-    expect(body.reddit).toBe('');
+    expect(body.bluesky).toBe('');
     expect(body.facebook).toBe('');
     expect(body.instagram).toBe('');
   });
@@ -114,14 +120,14 @@ describe('GET /api/platform-config', () => {
   });
 
   it('serves the same config to every user (no per-user storage)', async () => {
-    process.env.TWITTER_CLIENT_ID = 'shared-tw-id';
+    process.env.LINKEDIN_CLIENT_ID = 'shared-li-id';
     const aliceCookie = await registerAndLogin('alice@example.com', 'password123');
     const bobCookie = await registerAndLogin('bob@example.com', 'password123');
 
     const aliceView = await request(app).get('/api/platform-config').set('Cookie', aliceCookie);
     const bobView = await request(app).get('/api/platform-config').set('Cookie', bobCookie);
-    expect((aliceView.body as Record<string, string>).twitter).toBe('shared-tw-id');
-    expect((bobView.body as Record<string, string>).twitter).toBe('shared-tw-id');
+    expect((aliceView.body as Record<string, string>).linkedin).toBe('shared-li-id');
+    expect((bobView.body as Record<string, string>).linkedin).toBe('shared-li-id');
   });
 }, { timeout: 30_000 });
 

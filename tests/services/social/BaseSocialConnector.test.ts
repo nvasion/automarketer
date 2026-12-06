@@ -10,11 +10,11 @@ import type { Platform } from '../../../src/types'
 // ─── Minimal concrete subclass for testing ────────────────────────────────────
 
 class TestConnector extends BaseSocialConnector {
-  readonly platform: Platform = 'twitter' // 280-char limit makes math easy
+  readonly platform: Platform = 'linkedin' // stub limit below keeps the math easy
   readonly charLimit = 280
 
   async post(_request?: SocialPostRequest, _credentials?: unknown): Promise<SocialPostResult> {
-    return { success: true, platform: 'twitter' }
+    return { success: true, platform: 'linkedin' }
   }
 }
 
@@ -34,7 +34,7 @@ describe('buildCombinedText()', () => {
   })
 
   it('handles a single hashtag', () => {
-    expect(buildCombinedText('Tweet', ['#SaaS'])).toBe('Tweet\n\n#SaaS')
+    expect(buildCombinedText('Post', ['#SaaS'])).toBe('Post\n\n#SaaS')
   })
 
   it('returns empty string when content is empty and no hashtags', () => {
@@ -78,7 +78,7 @@ describe('truncateAtWordBoundary()', () => {
 
 describe('BaseSocialConnector.validateContent()', () => {
   it('reports valid when combined text is within the limit', () => {
-    const result = connector.validateContent('Short tweet', [])
+    const result = connector.validateContent('Short post', [])
     expect(result.valid).toBe(true)
     expect(result.overflowBy).toBe(0)
     expect(result.limit).toBe(280)
@@ -118,9 +118,9 @@ describe('BaseSocialConnector.validateContent()', () => {
 
 describe('BaseSocialConnector.enforceLimit()', () => {
   it('returns content unchanged when within the limit', () => {
-    const result = connector.enforceLimit('Short tweet', ['#SaaS'])
+    const result = connector.enforceLimit('Short post', ['#SaaS'])
     expect(result.truncated).toBe(false)
-    expect(result.content).toBe('Short tweet')
+    expect(result.content).toBe('Short post')
     expect(result.hashtags).toEqual(['#SaaS'])
   })
 
@@ -194,10 +194,10 @@ describe('BaseSocialConnector.countCharacters()', () => {
 describe('BaseSocialConnector.enforceLimit() — edge cases', () => {
   it('returns ellipsis when charLimit is 1', () => {
     class TinyConnector extends BaseSocialConnector {
-      readonly platform: Platform = 'twitter'
+      readonly platform: Platform = 'linkedin'
       readonly charLimit = 1
       async post(_req?: SocialPostRequest, _creds?: unknown): Promise<SocialPostResult> {
-        return { success: true, platform: 'twitter' }
+        return { success: true, platform: 'linkedin' }
       }
     }
     const tiny = new TinyConnector()

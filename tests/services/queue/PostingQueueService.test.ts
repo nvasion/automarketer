@@ -68,31 +68,31 @@ beforeEach(() => {
 
 describe('PostingQueueService.schedule()', () => {
   it('creates a job with status=pending and stores it', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
     expect(job.status).toBe('pending')
     expect(job.attempts).toBe(0)
     expect(queue.store.get(job.id)).toBeDefined()
   })
 
   it('defaults scheduledAt to now when not provided', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     const before = Date.now()
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
     const t = new Date(job.scheduledAt).getTime()
     expect(t).toBeGreaterThanOrEqual(before)
     expect(t).toBeLessThanOrEqual(Date.now() + 1_000)
   })
 
   it('accepts Date and ISO string forms for scheduledAt', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     const future = new Date(Date.now() + 60_000)
-    const j1 = queue.schedule({ platform: 'twitter', request: { content: 'a' }, scheduledAt: future })
+    const j1 = queue.schedule({ platform: 'bluesky', request: { content: 'a' }, scheduledAt: future })
     const j2 = queue.schedule({
-      platform: 'twitter',
+      platform: 'bluesky',
       request: { content: 'b' },
       scheduledAt: future.toISOString(),
     })
@@ -103,15 +103,15 @@ describe('PostingQueueService.schedule()', () => {
   it('throws when no connector is registered for the platform', () => {
     const queue = makeQueue({}) // empty registry
     expect(() =>
-      queue.schedule({ platform: 'twitter', request: { content: 'x' } })
+      queue.schedule({ platform: 'bluesky', request: { content: 'x' } })
     ).toThrow(/no connector registered/i)
   })
 
   it('throws when maxAttempts is < 1', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     expect(() =>
-      queue.schedule({ platform: 'twitter', request: { content: 'x' }, maxAttempts: 0 })
+      queue.schedule({ platform: 'bluesky', request: { content: 'x' }, maxAttempts: 0 })
     ).toThrow(/maxAttempts/)
   })
 })
@@ -120,9 +120,9 @@ describe('PostingQueueService.schedule()', () => {
 
 describe('PostingQueueService.tick() — successful execution', () => {
   it('runs a due job, marks it succeeded, and records a success log entry', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
 
     const entries = await queue.tick()
 
@@ -130,14 +130,14 @@ describe('PostingQueueService.tick() — successful execution', () => {
     expect(queue.store.get(job.id)?.status).toBe('succeeded')
     expect(entries).toHaveLength(1)
     expect(entries[0].outcome).toBe('success')
-    expect(entries[0].result?.postId).toBe('twitter-id')
+    expect(entries[0].result?.postId).toBe('bluesky-id')
   })
 
   it('does not run jobs whose scheduledAt is in the future', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     const future = new Date(Date.now() + 60_000)
-    queue.schedule({ platform: 'twitter', request: { content: 'hi' }, scheduledAt: future })
+    queue.schedule({ platform: 'bluesky', request: { content: 'hi' }, scheduledAt: future })
 
     const entries = await queue.tick()
     expect(conn.postSpy).not.toHaveBeenCalled()
@@ -146,22 +146,22 @@ describe('PostingQueueService.tick() — successful execution', () => {
 
   it('records job result on the stored job', async () => {
     const conn = makeConnector({
-      platform: 'twitter',
-      charLimit: 280,
-      postImpl: async () => ({ success: true, platform: 'twitter', postId: 'X-1', url: 'https://x.com/X-1' }),
+      platform: 'bluesky',
+      charLimit: 300,
+      postImpl: async () => ({ success: true, platform: 'bluesky', postId: 'bs-1', url: 'https://bsky.app/profile/me/post/bs-1' }),
     })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
 
     await queue.tick()
-    expect(queue.store.get(job.id)?.result?.postId).toBe('X-1')
+    expect(queue.store.get(job.id)?.result?.postId).toBe('bs-1')
   })
 
   it('passes the request and credentials through to the connector', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     const req = { content: 'hi', hashtags: ['#a'] }
-    queue.schedule({ platform: 'twitter', request: req })
+    queue.schedule({ platform: 'bluesky', request: req })
 
     await queue.tick()
     const [calledReq, calledCreds] = conn.postSpy.mock.calls[0] as [
@@ -179,22 +179,22 @@ describe('PostingQueueService.tick() — retry on retryable errors', () => {
   it('retries a retryable failure and succeeds on the next attempt', async () => {
     let calls = 0
     const conn = makeConnector({
-      platform: 'twitter',
-      charLimit: 280,
+      platform: 'bluesky',
+      charLimit: 300,
       postImpl: async () => {
         calls++
         if (calls === 1) {
           throw new SocialError('rate limited', {
-            platform: 'twitter',
+            platform: 'bluesky',
             httpStatus: 429,
             retryable: true,
           })
         }
-        return { success: true, platform: 'twitter', postId: 'after-retry' }
+        return { success: true, platform: 'bluesky', postId: 'after-retry' }
       },
     })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
 
     // First tick → retryable failure
     let entries = await queue.tick()
@@ -211,19 +211,19 @@ describe('PostingQueueService.tick() — retry on retryable errors', () => {
 
   it('marks failed once retries are exhausted', async () => {
     const conn = makeConnector({
-      platform: 'twitter',
-      charLimit: 280,
+      platform: 'bluesky',
+      charLimit: 300,
       postImpl: async () => {
         throw new SocialError('still bad', {
-          platform: 'twitter',
+          platform: 'bluesky',
           httpStatus: 500,
           retryable: true,
         })
       },
     })
-    const queue = makeQueue({ twitter: conn })
+    const queue = makeQueue({ bluesky: conn })
     const job = queue.schedule({
-      platform: 'twitter',
+      platform: 'bluesky',
       request: { content: 'hi' },
       maxAttempts: 2,
     })
@@ -242,19 +242,19 @@ describe('PostingQueueService.tick() — retry on retryable errors', () => {
 
   it('does not retry non-retryable errors', async () => {
     const conn = makeConnector({
-      platform: 'twitter',
-      charLimit: 280,
+      platform: 'bluesky',
+      charLimit: 300,
       postImpl: async () => {
         throw new SocialError('forbidden', {
-          platform: 'twitter',
+          platform: 'bluesky',
           httpStatus: 403,
           retryable: false,
         })
       },
     })
-    const queue = makeQueue({ twitter: conn })
+    const queue = makeQueue({ bluesky: conn })
     const job = queue.schedule({
-      platform: 'twitter',
+      platform: 'bluesky',
       request: { content: 'hi' },
       maxAttempts: 5,
     })
@@ -267,14 +267,14 @@ describe('PostingQueueService.tick() — retry on retryable errors', () => {
 
   it('wraps non-SocialError exceptions and marks them non-retryable', async () => {
     const conn = makeConnector({
-      platform: 'twitter',
-      charLimit: 280,
+      platform: 'bluesky',
+      charLimit: 300,
       postImpl: async () => {
         throw new Error('boom')
       },
     })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
 
     const entries = await queue.tick()
     expect(entries[0].outcome).toBe('failure')
@@ -287,14 +287,14 @@ describe('PostingQueueService.tick() — retry on retryable errors', () => {
 
 describe('PostingQueueService.tick() — rate-limit handling', () => {
   it('defers a job when the platform is rate-limited and does not call the connector', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const limiter = new RateLimiter({ twitter: { maxRequests: 1, windowMs: 60_000 } })
-    const queue = makeQueue({ twitter: conn }, { rateLimiter: limiter })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const limiter = new RateLimiter({ bluesky: { maxRequests: 1, windowMs: 60_000 } })
+    const queue = makeQueue({ bluesky: conn }, { rateLimiter: limiter })
 
     // Saturate the limiter ahead of time
-    limiter.recordSend('twitter', Date.now())
+    limiter.recordSend('bluesky', Date.now())
 
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
     const entries = await queue.tick()
 
     expect(conn.postSpy).not.toHaveBeenCalled()
@@ -307,14 +307,14 @@ describe('PostingQueueService.tick() — rate-limit handling', () => {
   })
 
   it('reschedules a rate-limited job to nextAvailable', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const limiter = new RateLimiter({ twitter: { maxRequests: 1, windowMs: 60_000 } })
-    const queue = makeQueue({ twitter: conn }, { rateLimiter: limiter })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const limiter = new RateLimiter({ bluesky: { maxRequests: 1, windowMs: 60_000 } })
+    const queue = makeQueue({ bluesky: conn }, { rateLimiter: limiter })
 
     const now = Date.now()
-    limiter.recordSend('twitter', now)
+    limiter.recordSend('bluesky', now)
 
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
     await queue.tick(now)
 
     const updated = queue.store.get(job.id)!
@@ -323,13 +323,13 @@ describe('PostingQueueService.tick() — rate-limit handling', () => {
   })
 
   it('records a successful send against the rate limiter', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const limiter = new RateLimiter({ twitter: { maxRequests: 2, windowMs: 60_000 } })
-    const queue = makeQueue({ twitter: conn }, { rateLimiter: limiter })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const limiter = new RateLimiter({ bluesky: { maxRequests: 2, windowMs: 60_000 } })
+    const queue = makeQueue({ bluesky: conn }, { rateLimiter: limiter })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'a' } })
-    queue.schedule({ platform: 'twitter', request: { content: 'b' } })
-    queue.schedule({ platform: 'twitter', request: { content: 'c' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'a' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'b' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'c' } })
 
     const entries = await queue.tick()
     const outcomes = entries.map((e) => e.outcome).sort()
@@ -342,9 +342,9 @@ describe('PostingQueueService.tick() — rate-limit handling', () => {
 
 describe('PostingQueueService.cancel()', () => {
   it('cancels a pending job and prevents execution', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'x' } })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'x' } })
 
     expect(queue.cancel(job.id)).toBe(true)
     expect(queue.store.get(job.id)?.status).toBe('cancelled')
@@ -354,16 +354,16 @@ describe('PostingQueueService.cancel()', () => {
   })
 
   it('returns false when cancelling a completed job', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
-    const job = queue.schedule({ platform: 'twitter', request: { content: 'x' } })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
+    const job = queue.schedule({ platform: 'bluesky', request: { content: 'x' } })
     await queue.tick()
     expect(queue.cancel(job.id)).toBe(false)
   })
 
   it('returns false for unknown ids', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     expect(queue.cancel('nope')).toBe(false)
   })
 })
@@ -372,9 +372,9 @@ describe('PostingQueueService.cancel()', () => {
 
 describe('PostingQueueService.start()/stop()', () => {
   it('start() invokes tick() periodically until stop() is called', async () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn }, { config: { pollIntervalMs: 5 } })
-    queue.schedule({ platform: 'twitter', request: { content: 'hi' } })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn }, { config: { pollIntervalMs: 5 } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'hi' } })
 
     queue.start()
     // Allow the interval to fire at least once
@@ -385,16 +385,16 @@ describe('PostingQueueService.start()/stop()', () => {
   })
 
   it('start() is idempotent', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     queue.start()
     queue.start()
     queue.stop()
   })
 
   it('stop() is idempotent', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
-    const queue = makeQueue({ twitter: conn })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
+    const queue = makeQueue({ bluesky: conn })
     queue.stop()
     queue.stop()
   })
@@ -404,9 +404,9 @@ describe('PostingQueueService.start()/stop()', () => {
 
 describe('PostingQueueService.backoffMs()', () => {
   it('grows exponentially up to retryMaxDelayMs', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
     const queue = makeQueue(
-      { twitter: conn },
+      { bluesky: conn },
       {
         config: {
           retryInitialDelayMs: 100,
@@ -425,9 +425,9 @@ describe('PostingQueueService.backoffMs()', () => {
   })
 
   it('clamps attempt < 1 to attempt=1', () => {
-    const conn = makeConnector({ platform: 'twitter', charLimit: 280 })
+    const conn = makeConnector({ platform: 'bluesky', charLimit: 300 })
     const queue = makeQueue(
-      { twitter: conn },
+      { bluesky: conn },
       { config: { retryInitialDelayMs: 1_000, retryBackoffMultiplier: 2, retryMaxDelayMs: 60_000 } }
     )
     expect(queue.backoffMs(0)).toBe(1_000)
@@ -438,33 +438,33 @@ describe('PostingQueueService.backoffMs()', () => {
 
 describe('PostingQueueService — multi-platform', () => {
   it('routes each job to its platform-specific connector', async () => {
-    const twitter = makeConnector({ platform: 'twitter', charLimit: 280 })
+    const bluesky = makeConnector({ platform: 'bluesky', charLimit: 300 })
     const linkedin = makeConnector({ platform: 'linkedin', charLimit: 3_000 })
-    const queue = makeQueue({ twitter, linkedin })
+    const queue = makeQueue({ bluesky, linkedin })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'tw' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'bs' } })
     queue.schedule({ platform: 'linkedin', request: { content: 'li' } })
 
     await queue.tick()
-    expect(twitter.postSpy).toHaveBeenCalledTimes(1)
+    expect(bluesky.postSpy).toHaveBeenCalledTimes(1)
     expect(linkedin.postSpy).toHaveBeenCalledTimes(1)
   })
 
   it('rate limits are tracked per platform', async () => {
-    const twitter = makeConnector({ platform: 'twitter', charLimit: 280 })
+    const bluesky = makeConnector({ platform: 'bluesky', charLimit: 300 })
     const linkedin = makeConnector({ platform: 'linkedin', charLimit: 3_000 })
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 1, windowMs: 60_000 },
+      bluesky: { maxRequests: 1, windowMs: 60_000 },
       linkedin: { maxRequests: 5, windowMs: 60_000 },
     })
-    const queue = makeQueue({ twitter, linkedin }, { rateLimiter: limiter })
+    const queue = makeQueue({ bluesky, linkedin }, { rateLimiter: limiter })
 
-    queue.schedule({ platform: 'twitter', request: { content: 'a' } })
-    queue.schedule({ platform: 'twitter', request: { content: 'b' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'a' } })
+    queue.schedule({ platform: 'bluesky', request: { content: 'b' } })
     queue.schedule({ platform: 'linkedin', request: { content: 'x' } })
 
     await queue.tick()
-    expect(twitter.postSpy).toHaveBeenCalledTimes(1)
+    expect(bluesky.postSpy).toHaveBeenCalledTimes(1)
     expect(linkedin.postSpy).toHaveBeenCalledTimes(1)
   })
 })

@@ -90,14 +90,33 @@ describe('campaigns CRUD', () => {
     expect((await request(app).get(`/api/campaigns/${id}`).set('Cookie', cookie)).status).toBe(404);
   });
 
-  it('normalizes subreddits on create', async () => {
+  // Guards against a stale client still sending the removed X (twitter) and
+  // Reddit platforms: they are dropped rather than stored.
+  it('drops removed platforms, their posts, and subreddits on create', async () => {
     const cookie = await registerAndLogin();
     const created = await request(app)
       .post('/api/campaigns')
       .set('Cookie', cookie)
-      .send(validCampaign({ subreddits: 'r/Programming, webdev' }));
+      .send(
+        validCampaign({
+          platforms: ['linkedin', 'twitter'],
+          subreddits: ['startups'],
+          posts: [
+            { id: 'p-li', platform: 'linkedin', content: 'LinkedIn post', hashtags: [], status: 'draft' },
+            { id: 'p-tw', platform: 'twitter', content: 'Tweet', hashtags: [], status: 'draft' },
+          ],
+        }),
+      );
     expect(created.status).toBe(201);
-    expect(created.body.subreddits).toEqual(['Programming', 'webdev']);
+    expect(created.body.platforms).toEqual(['linkedin']);
+    expect(created.body.posts.map((p: { id: string }) => p.id)).toEqual(['p-li']);
+    expect(created.body).not.toHaveProperty('subreddits');
+
+    const stored = await request(app).get(`/api/campaigns/${created.body.id}`).set('Cookie', cookie);
+    expect(stored.status).toBe(200);
+    expect(stored.body.platforms).toEqual(['linkedin']);
+    expect(stored.body.posts.map((p: { id: string }) => p.id)).toEqual(['p-li']);
+    expect(stored.body).not.toHaveProperty('subreddits');
   });
 
   it('rejects an invalid payload with 400', async () => {

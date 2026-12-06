@@ -6,7 +6,7 @@
 
 ---
 
-An AI-powered social media marketing campaign manager built with React and TypeScript. Create, manage, and analyze marketing campaigns across multiple platforms — LinkedIn, Twitter/X, Reddit, Facebook, and Instagram.
+An AI-powered social media marketing campaign manager built with React and TypeScript. Create, manage, and analyze marketing campaigns across multiple platforms — LinkedIn, Facebook, Instagram, and Bluesky. (X and Reddit were removed; see [docs/platform-plugins.md](docs/platform-plugins.md).)
 
 ## Features
 
@@ -222,7 +222,7 @@ AutoMarketer uses a **single shared OAuth app per platform** (the conventional S
 
 ### Operator setup (once per platform)
 
-1. Create an OAuth app on the platform's developer portal (e.g. [LinkedIn](https://www.linkedin.com/developers/apps), [X](https://developer.twitter.com/en/portal/dashboard), [Reddit](https://www.reddit.com/prefs/apps), [Meta](https://developers.facebook.com/apps)).
+1. Create an OAuth app on the platform's developer portal (e.g. [LinkedIn](https://www.linkedin.com/developers/apps), [Meta](https://developers.facebook.com/apps)).
 2. Register the Redirect URI `<your-origin>/oauth/callback` (e.g. `http://localhost:5173/oauth/callback`).
 3. Set both credentials in the server environment (see `.env.example`):
 
@@ -341,7 +341,7 @@ The How it works page shows real screenshots in every theme (`src/assets/shots/<
 ```bash
 # NODE_ENV=test raises the auth rate limit (every page load calls /api/auth/me);
 # any *_CLIENT_ID value makes Connected Platforms show Connect buttons.
-NODE_ENV=test LINKEDIN_CLIENT_ID=demo TWITTER_CLIENT_ID=demo REDDIT_CLIENT_ID=demo FACEBOOK_CLIENT_ID=demo npm run dev:full
+NODE_ENV=test LINKEDIN_CLIENT_ID=demo META_CLIENT_ID=demo npm run dev:full
 node scripts/shots.mjs                # BASE_URL defaults to http://localhost:5173
 ```
 
@@ -466,7 +466,7 @@ The TynHub-hosted AutoMarketer offers "Continue with TynHub" on the login and re
 ## Key Types
 
 ```typescript
-type Platform = 'linkedin' | 'twitter' | 'reddit' | 'facebook' | 'instagram';
+type Platform = 'linkedin' | 'facebook' | 'instagram' | 'bluesky';
 type PostStatus = 'draft' | 'scheduled' | 'published' | 'failed';
 type CampaignStatus = 'draft' | 'generating' | 'ready' | 'published';
 
@@ -478,7 +478,6 @@ interface Campaign {
   status: CampaignStatus;
   createdAt: string;
   platforms: Platform[];
-  subreddits?: string[];   // Reddit campaigns: target subreddits (bare names, no "r/")
   posts: GeneratedPost[];
   tone: string;
   targetAudience?: string;
@@ -509,10 +508,9 @@ src/services/social/
 ├── BaseSocialConnector.ts   # Shared char-limit utilities: validateContent(), enforceLimit()
 ├── platforms/
 │   ├── LinkedInConnector.ts  # LinkedIn UGC Posts API v2 (3,000 chars)
-│   ├── TwitterConnector.ts   # Twitter API v2 — create tweet (280 chars)
-│   ├── RedditConnector.ts    # Reddit OAuth API — self post submission (40,000 chars)
 │   ├── FacebookConnector.ts  # Facebook Graph API v18 — page feed (63,206 chars)
-│   └── InstagramConnector.ts # Instagram Graph API v18 — two-step container+publish (2,200 chars)
+│   ├── InstagramConnector.ts # Instagram Graph API v18 — two-step container+publish (2,200 chars)
+│   └── BlueskyConnector.ts   # AT Protocol createRecord with DPoP (300 graphemes)
 └── index.ts                 # Public exports
 ```
 
@@ -554,29 +552,9 @@ const result = await connector.post(
 | Platform | API | Required scope / permission |
 |----------|-----|----------------------------|
 | LinkedIn | LinkedIn REST API v2 — `/v2/ugcPosts` | `w_member_social` |
-| Twitter/X | Twitter API v2 — `/2/tweets` | `tweet.write`, `users.read` |
-| Reddit | Reddit OAuth API — `/api/submit` | `submit` |
-
-### Reddit: posting to subreddits
-
-Reddit campaigns must specify which subreddit(s) to post in. Set them in the campaign form (a single subreddit or a comma-separated list — `r/` prefixes are accepted and stripped), or pass them directly to the connector via `request.reddit.subreddit`, which accepts a single name or an array:
-
-```typescript
-await redditConnector.post(
-  {
-    content,
-    reddit: { subreddit: ['startups', 'SaaS'], title: 'My Launch Post' },
-  },
-  credentials
-)
-// Submits once per subreddit. result.postId/url reflect the first submission;
-// result.submissions lists every per-subreddit result when more than one
-// subreddit is targeted.
-```
-
-When publishing from a campaign, the campaign's `subreddits` list is used as the target and the campaign name doubles as the Reddit post title. A partial failure (some subreddits posted, then one fails) is reported as a non-retryable error that lists the subreddits already submitted, so retries never double-post.
 | Facebook | Facebook Graph API v18 — `/{pageId}/feed` | `pages_manage_posts` |
 | Instagram | Instagram Graph API v18 — `/{userId}/media` + `/{userId}/media_publish` | `instagram_content_publish` |
+| Bluesky | AT Protocol — `com.atproto.repo.createRecord` | AT Protocol OAuth (`atproto transition:generic`) |
 
 ## Content Scheduling & Posting Queue
 
@@ -635,10 +613,9 @@ Default windows are conservative reads of the public docs and can be overridden 
 | Platform | Default | Source |
 |----------|---------|--------|
 | LinkedIn | 150 / 24 h | Community management API quota |
-| Twitter/X | 17 / 24 h | Free tier ceiling |
-| Reddit | 1 / 10 min | Single-account submission rate |
 | Facebook | 200 / 1 h | Graph API page quota |
 | Instagram | 25 / 24 h | Content Publishing API per IG user |
+| Bluesky | 300 / 24 h | No published limit; conservative default |
 
 ### Execution log
 
@@ -672,16 +649,16 @@ import {
   PostingQueueService,
   RateLimiter,
 } from './src/services/queue'
-import { TwitterConnector, LinkedInConnector } from './src/services/social'
+import { FacebookConnector, LinkedInConnector } from './src/services/social'
 import { StaticCredentialProvider } from './src/services/social'
 
-const twitter = new TwitterConnector()
+const facebook = new FacebookConnector()
 const linkedin = new LinkedInConnector()
 
 const queue = new PostingQueueService({
-  connectors: { twitter, linkedin },
+  connectors: { facebook, linkedin },
   credentials: {
-    twitter: new StaticCredentialProvider(process.env.TWITTER_TOKEN!),
+    facebook: new StaticCredentialProvider(process.env.FACEBOOK_PAGE_TOKEN!),
     linkedin: new StaticCredentialProvider(process.env.LINKEDIN_TOKEN!),
   },
   rateLimiter: new RateLimiter(), // defaults are fine
@@ -690,8 +667,12 @@ const queue = new PostingQueueService({
 
 // 1. Schedule a post for 10 minutes from now
 queue.schedule({
-  platform: 'twitter',
-  request: { content: 'Launching today!', hashtags: ['#AI', '#Launch'] },
+  platform: 'facebook',
+  request: {
+    content: 'Launching today!',
+    hashtags: ['#AI', '#Launch'],
+    facebook: { pageId: process.env.FACEBOOK_PAGE_ID! },
+  },
   scheduledAt: new Date(Date.now() + 10 * 60_000),
 })
 
@@ -723,10 +704,9 @@ tests/e2e/queue-workflow.e2e.test.ts   # End-to-end with real connectors and a m
 | Platform | Character Limit |
 |----------|----------------|
 | LinkedIn | 3,000 |
-| Twitter/X | 280 |
-| Reddit | 40,000 |
 | Facebook | 63,206 |
 | Instagram | 2,200 |
+| Bluesky | 300 (graphemes) |
 
 ## License
 

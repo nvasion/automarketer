@@ -15,7 +15,7 @@ import type { SocialConnector } from './SocialConnector'
 /**
  * Build the combined post string from content and optional hashtags.
  *
- * Uses a double newline (`\n\n`) as the separator — the LinkedIn/Facebook/Reddit
+ * Uses a double newline (`\n\n`) as the separator — the LinkedIn/Facebook
  * convention. Exported so tests and external utilities can call it directly.
  * Platform connectors that need a different format override the protected
  * `buildCombinedText()` instance method instead of calling this function.
@@ -55,7 +55,7 @@ export function truncateAtWordBoundary(text: string, limit: number): string {
  * Platform connectors extend this class and implement only `post()`.  They may
  * additionally override:
  *
- *  - `countCharacters()` — platform-specific character weighting (e.g. Twitter).
+ *  - `countCharacters()` — platform-specific character weighting (e.g. Bluesky graphemes).
  *  - `buildCombinedText()` — platform-specific content + hashtag layout.
  */
 export abstract class BaseSocialConnector implements SocialConnector {
@@ -74,8 +74,8 @@ export abstract class BaseSocialConnector implements SocialConnector {
    * Count characters using platform weighting rules.
    *
    * Default: `text.length` (UTF-16 code units).  Override in platform
-   * connectors that apply different rules (e.g. TwitterConnector normalises
-   * URLs to a fixed 23-character weight).
+   * connectors that apply different rules (e.g. BlueskyConnector counts
+   * graphemes rather than UTF-16 code units).
    */
   countCharacters(text: string): number {
     return text.length
@@ -87,7 +87,7 @@ export abstract class BaseSocialConnector implements SocialConnector {
    * Combine content and hashtags into a single string for the platform.
    *
    * Default: content + `\n\n` + hashtags.  Override per platform when a
-   * different separator or layout is required (e.g. inline hashtags on Twitter).
+   * different separator or layout is required.
    */
   protected buildCombinedText(content: string, hashtags: string[]): string {
     return buildCombinedText(content, hashtags)
