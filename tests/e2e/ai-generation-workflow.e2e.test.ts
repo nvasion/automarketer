@@ -9,7 +9,7 @@
  * still exercising the full service code path.
  *
  * Coverage goals:
- *   - All five platforms generate correctly shaped drafts
+ *   - All four platforms generate correctly shaped drafts
  *   - Character limits are enforced per platform
  *   - Hashtag extraction pipeline works end-to-end
  *   - Tone and emoji instructions reach the inference request
@@ -68,9 +68,9 @@ const BASE_PARAMS: ContentGenerationParams = {
   autoHashtags: false,
 }
 
-// ─── All five platforms ───────────────────────────────────────────────────────
+// ─── All four platforms ───────────────────────────────────────────────────────
 
-const ALL_PLATFORMS: Platform[] = ['linkedin', 'twitter', 'reddit', 'facebook', 'instagram']
+const ALL_PLATFORMS: Platform[] = ['linkedin', 'facebook', 'instagram', 'bluesky']
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -103,7 +103,7 @@ describe('Single-platform generation', () => {
   it('calls the client with a system message and a user message', async () => {
     const client = makeStubClient('Post content')
     const svc = new ContentGenerationService(client)
-    await svc.generatePost('twitter', BASE_PARAMS)
+    await svc.generatePost('bluesky', BASE_PARAMS)
 
     expect(client.calls).toHaveLength(1)
     const req = client.calls[0]
@@ -127,7 +127,7 @@ describe('Single-platform generation', () => {
 
 // ─── Workflow 2: All platforms generate correct shapes ───────────────────────
 
-describe('All five platforms — generation and character limits', () => {
+describe('All four platforms — generation and character limits', () => {
   for (const platform of ALL_PLATFORMS) {
     const cfg = PLATFORM_CONFIGS.find((p) => p.id === platform)!
 
@@ -244,7 +244,7 @@ describe('Hashtag extraction and auto-hashtag pipeline', () => {
 // ─── Workflow 4: Multi-platform batch generation ──────────────────────────────
 
 describe('Multi-platform batch generation (generatePosts)', () => {
-  it('generates drafts for all five platforms in a single call', async () => {
+  it('generates drafts for all four platforms in a single call', async () => {
     let callIndex = 0
     const platformOrder: Platform[] = []
     const client = makeStubClient((_req) => {
@@ -256,19 +256,19 @@ describe('Multi-platform batch generation (generatePosts)', () => {
     const params: ContentGenerationParams = { ...BASE_PARAMS, platforms: ALL_PLATFORMS }
     const drafts = await svc.generatePosts(params)
 
-    expect(drafts).toHaveLength(5)
+    expect(drafts).toHaveLength(4)
     expect(drafts.map((d) => d.platform)).toEqual(ALL_PLATFORMS)
-    expect(client.calls).toHaveLength(5)
+    expect(client.calls).toHaveLength(4)
   })
 
   it('resolves with one draft per requested platform', async () => {
-    const platforms: Platform[] = ['twitter', 'instagram']
+    const platforms: Platform[] = ['bluesky', 'instagram']
     const client = makeStubClient('Short content')
     const svc = new ContentGenerationService(client)
     const drafts = await svc.generatePosts({ ...BASE_PARAMS, platforms })
 
     expect(drafts).toHaveLength(2)
-    expect(drafts[0].platform).toBe('twitter')
+    expect(drafts[0].platform).toBe('bluesky')
     expect(drafts[1].platform).toBe('instagram')
   })
 
@@ -289,7 +289,7 @@ describe('Multi-platform batch generation (generatePosts)', () => {
     })
     const svc = new ContentGenerationService(client)
     await expect(
-      svc.generatePosts({ ...BASE_PARAMS, platforms: ['linkedin', 'twitter', 'facebook'] })
+      svc.generatePosts({ ...BASE_PARAMS, platforms: ['linkedin', 'bluesky', 'facebook'] })
     ).rejects.toThrow('Third platform failed')
   })
 
@@ -413,7 +413,7 @@ describe('Error propagation', () => {
     const err = new Error('Network connection refused')
     const client = makeStubClient(err)
     const svc = new ContentGenerationService(client)
-    await expect(svc.generatePost('twitter', BASE_PARAMS)).rejects.toThrow('Network connection refused')
+    await expect(svc.generatePost('bluesky', BASE_PARAMS)).rejects.toThrow('Network connection refused')
   })
 
   it('InferenceError captures status code and provider', async () => {

@@ -102,8 +102,6 @@ app or the token exchange fails with `invalid_client`):
 | Platform | Env vars | Developer portal | Scopes / products needed |
 |----------|----------|------------------|--------------------------|
 | LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | [LinkedIn Developers](https://www.linkedin.com/developers/apps) | Products: "Share on LinkedIn" + "Sign In with LinkedIn using OpenID Connect" (scopes `openid profile email w_member_social`) |
-| Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | [Reddit apps](https://www.reddit.com/prefs/apps) | App type "web app"; scopes `read submit` |
-| Twitter/X | `TWITTER_CLIENT_ID`, `TWITTER_CLIENT_SECRET` | [X Developer Portal](https://developer.twitter.com/en/portal/dashboard) | OAuth 2.0 + PKCE; scopes `tweet.read tweet.write users.read offline.access` |
 | Meta (Facebook / Instagram) | `META_CLIENT_ID`, `META_CLIENT_SECRET` | [Meta for Developers](https://developers.facebook.com/apps) | Products: "Facebook Login" + "Instagram Graph API"; scopes `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_content_publish` |
 
 > Meta (Facebook / Instagram) shares a single OAuth app — set only the `META_*` pair; do not
@@ -127,8 +125,6 @@ Connecting and publishing are at different stages per platform:
 | Platform | Connect (token exchange) | Publish |
 |----------|--------------------------|---------|
 | **LinkedIn** | ✅ real token + author ID | ✅ working |
-| **Reddit** | ⚠️ placeholder token only | ⚠️ connector exists, but needs the real token exchange to post |
-| **Twitter/X** | ⚠️ placeholder token only | ❌ not implemented |
 | **Facebook** | ⚠️ placeholder token only | ❌ not implemented |
 | **Instagram** | ⚠️ placeholder token only | ❌ not implemented |
 

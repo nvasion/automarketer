@@ -60,8 +60,8 @@ describe('Analytics page', () => {
   it('counts published, scheduled, and draft posts from real campaign data', async () => {
     seedCampaign('Campaign A', [
       post({ platform: 'linkedin', status: 'published', publishedAt: new Date().toISOString(), content: 'Live post' }),
-      post({ platform: 'twitter', status: 'scheduled', scheduledAt: new Date().toISOString() }),
-      post({ platform: 'reddit', status: 'draft' }),
+      post({ platform: 'bluesky', status: 'scheduled', scheduledAt: new Date().toISOString() }),
+      post({ platform: 'facebook', status: 'draft' }),
       post({ platform: 'linkedin', status: 'published', publishedAt: new Date().toISOString() }),
     ])
 
@@ -85,7 +85,7 @@ describe('Analytics page', () => {
   it('renders a per-platform breakdown with published counts', async () => {
     seedCampaign('Campaign B', [
       post({ platform: 'linkedin', status: 'published', publishedAt: new Date().toISOString() }),
-      post({ platform: 'reddit', status: 'draft' }),
+      post({ platform: 'facebook', status: 'draft' }),
     ])
 
     render(<Analytics />)

@@ -10,8 +10,7 @@ import type { PlatformConfig } from '../src/types'
 vi.mock('../src/services/platformConfigService', () => ({
   fetchPlatformClientIds: vi.fn().mockResolvedValue({
     linkedin: 'test-linkedin-client-id',
-    twitter: 'test-twitter-client-id',
-    reddit: 'test-reddit-client-id',
+    bluesky: 'https://automarketer.example/client-metadata.json',
     facebook: 'test-facebook-app-id',
     instagram: 'test-facebook-app-id',
   }),
@@ -39,16 +38,6 @@ const LINKEDIN: PlatformConfig = {
   bgColor: '#0077B5',
   charLimit: 3000,
   description: 'Professional network — great for B2B content',
-}
-
-const TWITTER: PlatformConfig = {
-  id: 'twitter',
-  name: 'X (Twitter)',
-  icon: '𝕏',
-  color: '#ffffff',
-  bgColor: '#000000',
-  charLimit: 280,
-  description: 'Fast-moving conversations and trending topics',
 }
 
 // Shared mock popup — reset in beforeEach
@@ -111,8 +100,7 @@ describe('PlatformConnectionModal', () => {
     // Reset the mock to the default fully-configured response
     mockFetchClientIds.mockResolvedValue({
       linkedin: 'test-linkedin-client-id',
-      twitter: 'test-twitter-client-id',
-      reddit: 'test-reddit-client-id',
+      bluesky: 'https://automarketer.example/client-metadata.json',
       facebook: 'test-facebook-app-id',
       instagram: 'test-facebook-app-id',
     })
@@ -179,8 +167,7 @@ describe('PlatformConnectionModal', () => {
   it('shows the "not configured" notice when the platform has no server client ID', async () => {
     mockFetchClientIds.mockResolvedValueOnce({
       linkedin: '', // not configured on the server
-      twitter: '',
-      reddit: '',
+      bluesky: '',
       facebook: '',
       instagram: '',
     })
@@ -190,7 +177,7 @@ describe('PlatformConnectionModal', () => {
   })
 
   it('"not configured" notice names the required server env vars', async () => {
-    mockFetchClientIds.mockResolvedValueOnce({ linkedin: '', twitter: '', reddit: '', facebook: '', instagram: '' })
+    mockFetchClientIds.mockResolvedValueOnce({ linkedin: '', facebook: '', instagram: '', bluesky: '' })
     await renderModal()
     const notice = screen.getByTestId('platform-not-configured')
     expect(notice.textContent).toContain('LINKEDIN_CLIENT_ID')
@@ -207,7 +194,7 @@ describe('PlatformConnectionModal', () => {
       charLimit: 2200,
       description: 'Visual storytelling',
     }
-    mockFetchClientIds.mockResolvedValueOnce({ linkedin: '', twitter: '', reddit: '', facebook: '', instagram: '' })
+    mockFetchClientIds.mockResolvedValueOnce({ linkedin: '', facebook: '', instagram: '', bluesky: '' })
     await renderModal({ platform: INSTAGRAM })
     expect(screen.getByTestId('platform-not-configured').textContent).toContain('META_CLIENT_ID')
   })
@@ -251,17 +238,13 @@ describe('PlatformConnectionModal', () => {
     expect(screen.getByTestId('oauth-connect-btn').textContent).toContain('Sign in with LinkedIn')
   })
 
-  it('OAuth button for Twitter shows "Sign in with X" (consistent branding)', async () => {
-    await renderModal({ platform: TWITTER })
-    expect(screen.getByTestId('oauth-connect-btn').textContent).toContain('Sign in with X')
-  })
-
   it('OAuth redirect description uses short platform name', async () => {
-    await renderModal({ platform: TWITTER })
-    // Should say "X" not "X (Twitter)"
-    expect(screen.getByText(/You'll be redirected to X to authorise/).textContent).toContain(
-      'You\'ll be redirected to X to authorise'
+    await renderModal({ platform: { ...LINKEDIN, name: 'LinkedIn Company Pages' } })
+    // Should say "LinkedIn" (the OAuth config's short name), not the display name
+    expect(screen.getByText(/You'll be redirected to LinkedIn to authorise/).textContent).toContain(
+      'You\'ll be redirected to LinkedIn to authorise'
     )
+    expect(screen.queryByText(/redirected to LinkedIn Company Pages/)).toBeNull()
   })
 
   it('OAuth flow: shows opening status immediately after click', async () => {
@@ -685,15 +668,6 @@ describe('PlatformConnectionModal', () => {
     expect(screen.getByTestId('credential-input-accessToken')).toBeDefined()
   })
 
-  it('renders all four credential fields for Twitter', async () => {
-    await renderModal({ platform: TWITTER })
-    fireEvent.click(screen.getByTestId('method-tab-credentials'))
-    expect(screen.getByTestId('credential-input-apiKey')).toBeDefined()
-    expect(screen.getByTestId('credential-input-apiSecret')).toBeDefined()
-    expect(screen.getByTestId('credential-input-accessToken')).toBeDefined()
-    expect(screen.getByTestId('credential-input-accessTokenSecret')).toBeDefined()
-  })
-
   it('shows validation error when submitting empty credentials', async () => {
     await renderModal()
     fireEvent.click(screen.getByTestId('method-tab-credentials'))
@@ -789,8 +763,7 @@ describe('Settings – Connected Platforms tab', () => {
     stubOAuthCallbackFetch()
     mockFetchClientIds.mockResolvedValue({
       linkedin: 'test-linkedin-client-id',
-      twitter: 'test-twitter-client-id',
-      reddit: 'test-reddit-client-id',
+      bluesky: 'https://automarketer.example/client-metadata.json',
       facebook: 'test-facebook-app-id',
       instagram: 'test-facebook-app-id',
     })
@@ -817,12 +790,12 @@ describe('Settings – Connected Platforms tab', () => {
   it('Connect button opens the connection modal for that platform', async () => {
     await renderSettings()
     fireEvent.click(screen.getByText('Connected Platforms'))
-    // Reddit is not connected by default — click its Connect button
-    fireEvent.click(screen.getByTestId('platform-btn-reddit'))
+    // Instagram is not connected by default — click its Connect button
+    fireEvent.click(screen.getByTestId('platform-btn-instagram'))
     // Wait for the modal's async fetch to complete
     await act(async () => {})
     expect(screen.getByTestId('platform-connection-modal')).toBeDefined()
-    expect(screen.getByText('Connect Reddit')).toBeDefined()
+    expect(screen.getByText('Connect Instagram')).toBeDefined()
   })
 
   it('modal shows correct platform (Facebook when Facebook Connect is clicked)', async () => {
@@ -836,13 +809,13 @@ describe('Settings – Connected Platforms tab', () => {
   it('closing the modal does not mark platform as connected', async () => {
     await renderSettings()
     fireEvent.click(screen.getByText('Connected Platforms'))
-    fireEvent.click(screen.getByTestId('platform-btn-reddit'))
+    fireEvent.click(screen.getByTestId('platform-btn-instagram'))
     await act(async () => {})
     fireEvent.click(screen.getByTestId('modal-close-btn'))
     // Modal is gone
     expect(screen.queryByTestId('platform-connection-modal')).toBeNull()
-    // Reddit button should still say Connect (not Disconnect)
-    expect(screen.getByTestId('platform-btn-reddit').textContent).toBe('Connect')
+    // Instagram button should still say Connect (not Disconnect)
+    expect(screen.getByTestId('platform-btn-instagram').textContent).toBe('Connect')
   })
 
   it('Disconnect button immediately disconnects without opening modal', async () => {

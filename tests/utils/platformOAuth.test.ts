@@ -15,7 +15,6 @@ import {
 
 const VARS = [
   'LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET',
-  'TWITTER_CLIENT_ID', 'TWITTER_CLIENT_SECRET',
   'META_CLIENT_ID', 'META_CLIENT_SECRET',
   'NODE_ENV',
 ];
@@ -48,8 +47,8 @@ describe('getPlatformClientId', () => {
   });
 
   it('trims surrounding whitespace', () => {
-    process.env.TWITTER_CLIENT_ID = '  tw-id  ';
-    expect(getPlatformClientId('twitter')).toBe('tw-id');
+    process.env.LINKEDIN_CLIENT_ID = '  li-id  ';
+    expect(getPlatformClientId('linkedin')).toBe('li-id');
   });
 
   it('reads Instagram from the META_* var (shared Meta app)', () => {
@@ -95,8 +94,8 @@ describe('isPlatformConfigured', () => {
   });
 
   it('is false when only the client ID is set (no real secret)', () => {
-    process.env.TWITTER_CLIENT_ID = 'tw-id';
-    expect(isPlatformConfigured('twitter')).toBe(false);
+    process.env.META_CLIENT_ID = 'meta-id';
+    expect(isPlatformConfigured('facebook')).toBe(false);
   });
 });
 

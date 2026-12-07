@@ -39,7 +39,7 @@ export default function LandingPage() {
         </h1>
         <p className="hero-lead">
           Describe what you&rsquo;re marketing and pick your networks. AutoMarketer writes a post for each one, in its voice and within its limit, and publishes it
-          to LinkedIn, X, Reddit, Facebook, Instagram and Bluesky.
+          to LinkedIn, Facebook, Instagram and Bluesky.
         </p>
         <div className="hero-cta">
           {primary}

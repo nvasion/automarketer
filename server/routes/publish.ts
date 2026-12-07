@@ -4,8 +4,6 @@ import { requireAuth } from '../middleware/auth.js';
 import { accessTokenStore } from '../models/accessTokenStore.js';
 import { resolveLinkedInAuthorId } from '../utils/platformOAuth.js';
 import { LinkedInConnector } from '../../src/services/social/platforms/LinkedInConnector.js';
-import { RedditConnector } from '../../src/services/social/platforms/RedditConnector.js';
-import { TwitterConnector } from '../../src/services/social/platforms/TwitterConnector.js';
 import { BlueskyConnector } from '../../src/services/social/platforms/BlueskyConnector.js';
 import type { BlueskyCredentials } from '../../src/services/social/platforms/BlueskyConnector.js';
 import { createDPoPProof } from '../utils/blueskyOAuth.js';
@@ -26,8 +24,6 @@ router.use(requireAuth);
  *   content: string,
  *   hashtags?: string[],
  *   linkedIn?: { authorId: string },                                          // required for LinkedIn
- *   reddit?: { subreddit: string | string[], title: string, nsfw?: boolean }, // required for Reddit
- *   twitter?: { ... },                // future
  *   facebook?: { ... },               // future
  *   instagram?: { ... }               // future
  * }
@@ -35,24 +31,22 @@ router.use(requireAuth);
 router.post<{ platform: string }>('/:platform', async (req: Request<{ platform: string }>, res: Response): Promise<void> => {
   const userId = req.user!.sub;
   const { platform } = req.params;
-  const { content, hashtags, media, linkedIn, twitter, reddit, facebook, instagram } = req.body as {
+  const { content, hashtags, media, linkedIn, facebook, instagram } = req.body as {
     content: string;
     hashtags?: string[];
     media?: Array<{ url: string; mimeType?: string }>;
     linkedIn?: { authorId: string };
-    twitter?: Record<string, unknown>;
-    reddit?: { subreddit?: string | string[]; title?: string; nsfw?: boolean };
     facebook?: Record<string, unknown>;
     instagram?: Record<string, unknown>;
   };
 
   console.log(
     `[publish] request: user=${userId} platform=${platform} contentLength=${content?.length ?? 0} ` +
-      `options=${JSON.stringify({ linkedIn: !!linkedIn, twitter: !!twitter, reddit: !!reddit, facebook: !!facebook, instagram: !!instagram })}`,
+      `options=${JSON.stringify({ linkedIn: !!linkedIn, facebook: !!facebook, instagram: !!instagram })}`,
   );
 
   // Validate platform
-  const supportedPlatforms = ['linkedin', 'twitter', 'reddit', 'facebook', 'instagram', 'bluesky'];
+  const supportedPlatforms = ['linkedin', 'facebook', 'instagram', 'bluesky'];
   if (!supportedPlatforms.includes(platform)) {
     console.error(`[publish] rejected: unknown platform "${platform}" (user=${userId})`);
     res.status(400).json({
@@ -99,9 +93,9 @@ router.post<{ platform: string }>('/:platform', async (req: Request<{ platform: 
         )
       : [];
 
-    // Build the base post request. Platform-specific options (linkedIn, reddit)
+    // Build the base post request. Platform-specific options (linkedIn)
     // are validated and merged in their respective `case` blocks below, so they
-    // are intentionally not spread in here. Twitter/Facebook/Instagram carry no
+    // are intentionally not spread in here. Facebook/Instagram carry no
     // extra request fields today.
     const postRequest: SocialPostRequest = {
       content,
@@ -145,49 +139,6 @@ router.post<{ platform: string }>('/:platform', async (req: Request<{ platform: 
         }
         const connector = new LinkedInConnector();
         const result = await connector.post({ ...postRequest, linkedIn: { authorId } }, credentials);
-        postId = result.postId;
-        break;
-      }
-      case 'reddit': {
-        // Validate Reddit-specific fields. `subreddit` accepts a single
-        // subreddit name or an array of names.
-        const hasSubreddit = Array.isArray(reddit?.subreddit)
-          ? reddit.subreddit.length > 0
-          : typeof reddit?.subreddit === 'string' && reddit.subreddit.trim().length > 0;
-        if (!hasSubreddit) {
-          console.error(`[publish] rejected: Reddit post without subreddit (user=${userId})`);
-          res.status(400).json({
-            error: 'Reddit posts require a subreddit (a name or non-empty array of names)',
-            code: 'MISSING_SUBREDDIT',
-          });
-          return;
-        }
-        if (!reddit?.title || reddit.title.trim().length === 0) {
-          console.error(`[publish] rejected: Reddit post without title (user=${userId})`);
-          res.status(400).json({
-            error: 'Reddit posts require a title',
-            code: 'MISSING_TITLE',
-          });
-          return;
-        }
-        const connector = new RedditConnector();
-        const result = await connector.post(
-          {
-            ...postRequest,
-            // Both fields are guaranteed by the guards above.
-            reddit: { subreddit: reddit!.subreddit!, title: reddit!.title!, nsfw: reddit!.nsfw },
-          },
-          credentials,
-        );
-        postId = result.postId;
-        break;
-      }
-      case 'twitter': {
-        // X/Twitter needs no extra fields — the tweet is content + hashtags,
-        // posted as the authenticated account. The connector enforces the
-        // 280-character limit before sending.
-        const connector = new TwitterConnector();
-        const result = await connector.post(postRequest, credentials);
         postId = result.postId;
         break;
       }

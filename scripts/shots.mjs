@@ -135,11 +135,8 @@ for (const theme of THEMES) {
 
   await page.getByRole('button', { name: /Continue/ }).click() // → screenshots
   await page.getByRole('button', { name: /Continue/ }).click() // → platforms & tone
-  // LinkedIn and X start selected; the cards are clickable tiles.
-  for (const name of ['Reddit', 'Bluesky']) {
-    await page.getByText(name, { exact: true }).click()
-  }
-  await page.getByPlaceholder(/e\.g\. startups or r\/startups/).fill('r/devops, r/startups')
+  // LinkedIn and Bluesky start selected; the cards are clickable tiles.
+  await page.getByText('Instagram', { exact: true }).click()
   await page.getByText('Excited', { exact: true }).click()
   await capture('wizard-platforms', theme)
 

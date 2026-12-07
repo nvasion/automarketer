@@ -17,8 +17,6 @@ export class RateLimiter {
   private readonly configs: Record<Platform, RateLimitConfig>
   private readonly hits: Record<Platform, number[]> = {
     linkedin: [],
-    twitter: [],
-    reddit: [],
     facebook: [],
     instagram: [],
     bluesky: [],

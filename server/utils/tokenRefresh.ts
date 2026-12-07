@@ -1,12 +1,9 @@
 // ── OAuth token refresh ──────────────────────────────────────────────────────
 // Exchanges a stored refresh token for a fresh access token using the OAuth 2.0
 // `refresh_token` grant, so connections don't go stale when the short-lived
-// access token expires (X ~2h, Reddit ~1h, LinkedIn ~60d, Bluesky ~1h).
+// access token expires (LinkedIn ~60d, Bluesky ~1h).
 //
 // Per-platform quirks:
-//   - Reddit & X authenticate the refresh request with HTTP Basic auth.
-//   - X ROTATES the refresh token (returns a new one each time) — callers MUST
-//     persist the returned refresh_token.
 //   - LinkedIn passes client credentials in the body and only issues refresh
 //     tokens when the app is enrolled in refresh tokens.
 //   - Bluesky uses DPoP (RFC 9449) — no client secret; the stored ES256 private
@@ -35,7 +32,7 @@ export interface BlueskyRefreshMeta {
  * rotated refresh token), or null when refresh is unsupported, unconfigured, or
  * rejected by the provider. Never throws — callers treat null as "reconnect".
  *
- * @param platform       The platform identifier (e.g. "bluesky", "twitter").
+ * @param platform       The platform identifier (e.g. "bluesky", "linkedin").
  * @param refreshToken   The stored refresh token.
  * @param blueskyMeta    Required when platform === "bluesky". Contains the
  *                       DPoP key JWK and PDS URL needed to construct the request.
@@ -63,15 +60,6 @@ export async function refreshAccessToken(
   let tokenUrl: string;
 
   switch (platform) {
-    case 'reddit':
-      tokenUrl = 'https://www.reddit.com/api/v1/access_token';
-      headers.Authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
-      headers['User-Agent'] = 'AutoMarketer/1.0';
-      break;
-    case 'twitter':
-      tokenUrl = 'https://api.twitter.com/2/oauth2/token';
-      headers.Authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
-      break;
     case 'linkedin':
       tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
       body.client_id = clientId;

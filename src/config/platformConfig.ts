@@ -30,7 +30,7 @@ export interface PlatformSetupInstructions {
 export interface PlatformOAuthConfig {
   /** Button label, e.g. "Sign in with LinkedIn" */
   label: string
-  /** Canonical short marketing name, e.g. "X" (not "X (Twitter)") */
+  /** Canonical short marketing name, e.g. "LinkedIn" */
   shortName: string
   /**
    * OAuth 2.0 authorization endpoint template.
@@ -67,63 +67,6 @@ export const PLATFORM_CREDENTIAL_FIELDS: Record<string, CredentialField[]> = {
       type: 'password',
       validate: (v) =>
         v.length < 20 ? 'Access token appears too short (expected 20+ characters).' : null,
-    },
-  ],
-  twitter: [
-    {
-      key: 'apiKey',
-      label: 'API Key',
-      placeholder: 'Enter your API key',
-      type: 'password',
-      validate: (v) =>
-        !/^[A-Za-z0-9]{10,}$/.test(v)
-          ? 'API Key should be alphanumeric and at least 10 characters.'
-          : null,
-    },
-    {
-      key: 'apiSecret',
-      label: 'API Secret',
-      placeholder: 'Enter your API secret',
-      type: 'password',
-      validate: (v) =>
-        v.length < 20 ? 'API Secret appears too short (expected 20+ characters).' : null,
-    },
-    {
-      key: 'accessToken',
-      label: 'Access Token',
-      placeholder: 'Enter your access token',
-      type: 'password',
-      validate: (v) =>
-        !/^\d+-[A-Za-z0-9]+$/.test(v)
-          ? 'Access Token format is invalid (expected: digits-alphanumeric).'
-          : null,
-    },
-    {
-      key: 'accessTokenSecret',
-      label: 'Access Token Secret',
-      placeholder: 'Enter your access token secret',
-      type: 'password',
-      validate: (v) =>
-        v.length < 20
-          ? 'Access Token Secret appears too short (expected 20+ characters).'
-          : null,
-    },
-  ],
-  reddit: [
-    {
-      key: 'clientId',
-      label: 'Client ID',
-      placeholder: 'Enter your app client ID',
-      validate: (v) =>
-        v.length < 10 ? 'Client ID appears too short (expected 10+ characters).' : null,
-    },
-    {
-      key: 'clientSecret',
-      label: 'Client Secret',
-      placeholder: 'Enter your app client secret',
-      type: 'password',
-      validate: (v) =>
-        v.length < 20 ? 'Client Secret appears too short (expected 20+ characters).' : null,
     },
   ],
   facebook: [
@@ -176,42 +119,6 @@ export const PLATFORM_OAUTH_CONFIG: Record<string, PlatformOAuthConfig> = {
         'Under the "Products" tab, request "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect".',
         '⚠️ Important: After adding products, you may need to complete app verification or wait for LinkedIn approval before OAuth will work. If you get an "unauthorized_scope_error", check that all requested products are approved in your app dashboard.',
         'Copy the Client ID from the "Auth" tab.',
-      ],
-    },
-  },
-  twitter: {
-    label: 'Sign in with X',
-    shortName: 'X',
-    // Twitter/X OAuth 2.0 requires PKCE (RFC 7636).  {CODE_CHALLENGE} is
-    // replaced at runtime with a BASE64URL(SHA-256(code_verifier)) value.
-    authUrl:
-      'https://x.com/i/oauth2/authorize?response_type=code&client_id={CLIENT_ID}&redirect_uri={REDIRECT_URI}&scope=tweet.read%20tweet.write%20users.read%20offline.access&code_challenge={CODE_CHALLENGE}&code_challenge_method=S256&state={STATE}',
-    setupInstructions: {
-      portalUrl: 'https://developer.twitter.com/en/portal/dashboard',
-      portalName: 'X Developer Portal',
-      steps: [
-        'Go to the X Developer Portal and create a project and app.',
-        'Under "User authentication settings", enable OAuth 2.0.',
-        'Set App type to "Web App, Automated App or Bot".',
-        'Add {REDIRECT_URI} as a Callback URI.',
-        'Enable scopes: tweet.read, tweet.write, users.read, offline.access.',
-        'Copy the OAuth 2.0 Client ID (not the API Key / API Key Secret).',
-      ],
-    },
-  },
-  reddit: {
-    label: 'Sign in with Reddit',
-    shortName: 'Reddit',
-    authUrl:
-      'https://www.reddit.com/api/v1/authorize?response_type=code&client_id={CLIENT_ID}&redirect_uri={REDIRECT_URI}&scope=read%20submit&duration=permanent&state={STATE}',
-    setupInstructions: {
-      portalUrl: 'https://www.reddit.com/prefs/apps',
-      portalName: 'Reddit App Preferences',
-      steps: [
-        'Go to Reddit App Preferences and click "create another app".',
-        'Select app type "web app".',
-        'Set the redirect URI to {REDIRECT_URI}.',
-        'After creating, copy the Client ID — it\'s the short string shown directly below the app name.',
       ],
     },
   },

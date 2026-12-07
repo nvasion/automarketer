@@ -134,10 +134,10 @@ afterEach(() => {
 describe('CampaignDetail — LinkedIn identity banner', () => {
   it('does not show the banner for a campaign without LinkedIn', async () => {
     vi.mocked(useCampaign).mockReturnValue({
-      campaign: makeCampaign(['twitter']),
+      campaign: makeCampaign(['bluesky']),
       loading: false,
       error: null,
-      update: vi.fn(async () => makeCampaign(['twitter'])),
+      update: vi.fn(async () => makeCampaign(['bluesky'])),
     })
     renderCampaignDetail()
     // fetchLinkedInPages must not have been called

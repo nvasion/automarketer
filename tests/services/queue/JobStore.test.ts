@@ -6,7 +6,7 @@ function makeJob(overrides: Partial<ScheduledJob> = {}): ScheduledJob {
   const now = new Date().toISOString()
   return {
     id: overrides.id ?? generateId(),
-    platform: 'twitter',
+    platform: 'bluesky',
     request: { content: 'Hello world' },
     scheduledAt: now,
     status: 'pending',
@@ -88,8 +88,8 @@ describe('JobStore', () => {
     const store = new JobStore()
     const past = new Date(Date.now() - 60_000).toISOString()
     const future = new Date(Date.now() + 60_000).toISOString()
-    const dueJob = makeJob({ id: 'a', status: 'pending', nextAttemptAt: past, platform: 'twitter' })
-    const futureJob = makeJob({ id: 'b', status: 'pending', nextAttemptAt: future, platform: 'twitter' })
+    const dueJob = makeJob({ id: 'a', status: 'pending', nextAttemptAt: past, platform: 'bluesky' })
+    const futureJob = makeJob({ id: 'b', status: 'pending', nextAttemptAt: future, platform: 'bluesky' })
     const finishedJob = makeJob({ id: 'c', status: 'succeeded', nextAttemptAt: past, platform: 'linkedin' })
     store.add(dueJob)
     store.add(futureJob)

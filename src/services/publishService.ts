@@ -2,7 +2,7 @@
  * Publish service — API client for publishing posts to social platforms.
  *
  * Handles communication with the /api/publish/* endpoints for actually
- * posting content to LinkedIn, Twitter, etc.
+ * posting content to LinkedIn, Bluesky, etc.
  */
 
 interface PublishResponse {
@@ -25,8 +25,6 @@ interface PublishRequest {
   linkedIn?: {
     authorId: string;
   };
-  twitter?: Record<string, unknown>;
-  reddit?: Record<string, unknown>;
   facebook?: Record<string, unknown>;
   instagram?: Record<string, unknown>;
 }

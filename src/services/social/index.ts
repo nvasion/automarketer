@@ -8,8 +8,6 @@
  *
  * Platform character limits (from platform documentation):
  *  - LinkedIn:  3,000 characters
- *  - Twitter/X:   280 characters
- *  - Reddit:   40,000 characters
  *  - Facebook: 63,206 characters
  *  - Instagram:  2,200 characters
  */
@@ -29,7 +27,5 @@ export type {
 export { SocialError } from './types'
 
 export { LinkedInConnector, LINKEDIN_API_BASE, LINKEDIN_CHAR_LIMIT } from './platforms/LinkedInConnector'
-export { TwitterConnector, TWITTER_API_BASE, TWITTER_CHAR_LIMIT } from './platforms/TwitterConnector'
-export { RedditConnector, REDDIT_API_BASE, REDDIT_CHAR_LIMIT } from './platforms/RedditConnector'
 export { FacebookConnector, FACEBOOK_GRAPH_BASE, FACEBOOK_CHAR_LIMIT } from './platforms/FacebookConnector'
 export { InstagramConnector, INSTAGRAM_GRAPH_BASE, INSTAGRAM_CHAR_LIMIT } from './platforms/InstagramConnector'

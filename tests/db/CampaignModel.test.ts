@@ -18,7 +18,7 @@ const BASE_INPUT: CreateCampaignInput = {
   status: 'draft',
   tone: 'professional',
   targetAudience: 'developers',
-  platforms: ['linkedin', 'twitter'],
+  platforms: ['linkedin', 'bluesky'],
   screenshots: [],
   posts: [],
 }
@@ -206,7 +206,7 @@ describe('CampaignModel.create()', () => {
     expect(record.websiteUrl).toBe('https://test.example.com')
     expect(record.status).toBe('draft')
     expect(record.tone).toBe('professional')
-    expect(record.platforms).toEqual(['linkedin', 'twitter'])
+    expect(record.platforms).toEqual(['linkedin', 'bluesky'])
   })
 
   it('generates unique ids for each record', () => {
@@ -219,26 +219,6 @@ describe('CampaignModel.create()', () => {
     expect(CampaignModel.count()).toBe(0)
     CampaignModel.create(BASE_INPUT)
     expect(CampaignModel.count()).toBe(1)
-  })
-
-  it('normalizes a single subreddit string into an array', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: 'r/startups' })
-    expect(record.subreddits).toEqual(['startups'])
-  })
-
-  it('normalizes a comma-separated subreddit list', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: 'r/startups, SaaS' })
-    expect(record.subreddits).toEqual(['startups', 'SaaS'])
-  })
-
-  it('accepts an array of subreddits', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: ['startups', 'r/SaaS'] })
-    expect(record.subreddits).toEqual(['startups', 'SaaS'])
-  })
-
-  it('omits subreddits when the input is empty', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: '  ' })
-    expect(record.subreddits).toBeUndefined()
   })
 })
 
@@ -285,24 +265,6 @@ describe('CampaignModel.update()', () => {
     CampaignModel.update(record.id, { name: 'Persisted' })
     const found = CampaignModel.findById(record.id)
     expect(found!.name).toBe('Persisted')
-  })
-
-  it('normalizes subreddits supplied in a patch', () => {
-    const record = CampaignModel.create(BASE_INPUT)
-    const updated = CampaignModel.update(record.id, { subreddits: 'r/startups, SaaS' })
-    expect(updated!.subreddits).toEqual(['startups', 'SaaS'])
-  })
-
-  it('clears subreddits when patched with an empty value', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: ['startups'] })
-    const updated = CampaignModel.update(record.id, { subreddits: '' })
-    expect(updated!.subreddits).toEqual([])
-  })
-
-  it('keeps stored subreddits when the patch omits them', () => {
-    const record = CampaignModel.create({ ...BASE_INPUT, subreddits: ['startups'] })
-    const updated = CampaignModel.update(record.id, { name: 'Changed' })
-    expect(updated!.subreddits).toEqual(['startups'])
   })
 })
 
@@ -384,8 +346,8 @@ describe('CampaignModel.getStats()', () => {
       ...BASE_INPUT,
       posts: [
         { id: 'p1', platform: 'linkedin', content: 'post', hashtags: [], status: 'published' },
-        { id: 'p2', platform: 'twitter', content: 'post', hashtags: [], status: 'draft' },
-        { id: 'p3', platform: 'reddit', content: 'post', hashtags: [], status: 'published' },
+        { id: 'p2', platform: 'bluesky', content: 'post', hashtags: [], status: 'draft' },
+        { id: 'p3', platform: 'facebook', content: 'post', hashtags: [], status: 'published' },
       ],
     })
     expect(CampaignModel.getStats().totalPostsPublished).toBe(2)
@@ -405,7 +367,7 @@ describe('CampaignModel.getStats()', () => {
         },
         {
           id: 'p2',
-          platform: 'twitter',
+          platform: 'bluesky',
           content: 'post',
           hashtags: [],
           status: 'published',
@@ -432,7 +394,7 @@ describe('CampaignModel.getStats()', () => {
         },
         {
           id: 'p2',
-          platform: 'twitter',
+          platform: 'bluesky',
           content: 'post',
           hashtags: [],
           status: 'published',
@@ -440,7 +402,7 @@ describe('CampaignModel.getStats()', () => {
         },
       ],
     })
-    expect(CampaignModel.getStats().topPlatform).toBe('twitter')
+    expect(CampaignModel.getStats().topPlatform).toBe('bluesky')
   })
 
   it('seeded data produces non-zero stats', () => {

@@ -11,8 +11,8 @@ import type {
  * Pluggable interface for social media platform connectors.
  *
  * Any class that implements this interface can be swapped in without touching
- * business logic. Built-in implementations: LinkedInConnector, TwitterConnector,
- * RedditConnector, FacebookConnector, InstagramConnector.
+ * business logic. Built-in implementations: LinkedInConnector, FacebookConnector,
+ * InstagramConnector, BlueskyConnector.
  */
 export interface SocialConnector {
   /** Identifies which platform this connector targets. */
@@ -26,7 +26,7 @@ export interface SocialConnector {
    * rules.
    *
    * The default implementation returns `text.length` (UTF-16 code units).
-   * Platforms with special rules (e.g. Twitter's URL normalisation) override
+   * Platforms with special rules (e.g. Bluesky's grapheme counting) override
    * this method so that `validateContent` and `enforceLimit` apply the correct
    * budget calculation.
    */

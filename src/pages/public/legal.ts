@@ -33,7 +33,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'What we store',
       items: [
         'Your account: your email address and a bcrypt hash of your password. We never store the password itself, and we do not ask for your name; the app shows one derived from your email address.',
-        'Your campaigns: name, website, description, tone, platforms, subreddits, the posts generated for each platform and your edits, their status, scheduled times and publishing results.',
+        'Your campaigns: name, website, description, tone, platforms, the posts generated for each platform and your edits, their status, scheduled times and publishing results.',
         'Images you add to a campaign, so platforms can fetch them when you publish. Each image is served at an unguessable public address: anyone with that link can open it.',
         'Connected social accounts: for each platform you connect, the access token, the refresh token and expiry where the platform issues them, and the account identifier it returns (for example your LinkedIn member ID, or your Bluesky DID and server). For LinkedIn we also read the pages you manage, so you can post as one of them.',
         'Your AI generation preferences (tone, emoji use, hashtags, length and creativity), so they follow your account across browsers.',
@@ -71,7 +71,7 @@ export const PRIVACY: LegalDoc = {
       items: [
         'DigitalOcean hosts the app and its database.',
         'Cloudflare provides DNS and network delivery for tynhub.com addresses.',
-        'The social platforms you connect: LinkedIn, X (Twitter), Reddit, Meta (Facebook and Instagram) and Bluesky (or the Bluesky server you use). Each receives the posts and images you publish there and handles them under its own policies.',
+        'The social platforms you connect: LinkedIn, Meta (Facebook and Instagram) and Bluesky (or the Bluesky server you use). Each receives the posts and images you publish there and handles them under its own policies.',
         'The AI provider you choose with your own key, which receives your campaign brief directly from your browser.',
       ],
       after: ['AutoMarketer does not send email.'],
@@ -143,7 +143,7 @@ export const TERMS: LegalDoc = {
       id: 'platforms',
       heading: 'Social platforms and their rules',
       paragraphs: [
-        'Each platform you connect has its own terms, community rules, rate limits and API restrictions, and so does each subreddit. You agree to follow them. Platforms may limit, reject or remove posts, or suspend accounts, and may change their APIs in ways that stop a connection from working. We are not responsible for a platform’s decisions or outages.',
+        'Each platform you connect has its own terms, community rules, rate limits and API restrictions. You agree to follow them. Platforms may limit, reject or remove posts, or suspend accounts, and may change their APIs in ways that stop a connection from working. We are not responsible for a platform’s decisions or outages.',
       ],
     },
     {

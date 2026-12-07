@@ -45,12 +45,8 @@ const EMOJI_INSTRUCTIONS: Record<EmojiUsage, string> = {
 const PLATFORM_INSTRUCTIONS: Record<Platform, (charLimit: number) => string> = {
   linkedin: (limit) =>
     `Write a LinkedIn post for a professional audience. Add value, encourage discussion, and use line breaks and bullet points for readability. Stay under ${limit} characters.`,
-  twitter: (limit) =>
-    `Write a tweet for X (Twitter). Make every word count. Use a strong hook, short punchy sentences, and stay strictly under ${limit} characters total (including hashtags).`,
-  reddit: (limit) =>
-    `Write a Reddit post. Reddit users value authenticity, transparency, and substance — avoid corporate spin. Use Markdown formatting (bold via **text**, bullet points). Stay under ${limit} characters.`,
   facebook: (limit) =>
-    `Write a Facebook post. A conversational tone that invites comments and shares works best here. You can be more detailed than Twitter. Stay under ${limit} characters.`,
+    `Write a Facebook post. A conversational tone that invites comments and shares works best here. You can be more detailed here than on short-form networks. Stay under ${limit} characters.`,
   instagram: (limit) =>
     `Write an Instagram caption. The content must complement a visual; open with a hook and end with a call-to-action (e.g. "Link in bio"). Stay under ${limit} characters.`,
   bluesky: (limit) =>
@@ -102,7 +98,7 @@ const INSTRUCTION_ECHO_SIGNALS: readonly RegExp[] = [
   /\bcharacters?\s+(?:total|including hashtags)\b/i,
   /\bhashtags?\s+on a new line\b/i,
   /\bplaced naturally\b/i,
-  /\bwrite (?:only the post|a tweet|a linkedin|a reddit|a facebook|an instagram)\b/i,
+  /\bwrite (?:only the post|a tweet|a linkedin|a bluesky|a facebook|an instagram)\b/i,
   /\bproduce a (?:tweet|post|caption)\b/i,
   /\b\d+[–-]\d+ relevant hashtags\b/i,
   /\bstrong hook\b/i,

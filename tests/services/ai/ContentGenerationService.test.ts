@@ -64,11 +64,11 @@ describe('ContentGenerationService', () => {
     it('mentions the platform character limit in the prompt', async () => {
       const client = makeMockClient('Post')
       const svc = new ContentGenerationService(client)
-      await svc.generatePost('twitter', BASE_PARAMS)
+      await svc.generatePost('bluesky', BASE_PARAMS)
 
       const [req] = (client.complete as ReturnType<typeof vi.fn>).mock.calls[0] as [InferenceRequest]
-      // Twitter char limit is 280
-      expect(req.messages[1].content).toContain('280')
+      // Bluesky char limit is 300
+      expect(req.messages[1].content).toContain('300')
     })
 
     it('returns the generated content trimmed', async () => {
@@ -105,16 +105,16 @@ describe('ContentGenerationService', () => {
     })
 
     it('enforces character limit — truncates content that exceeds platform limit', async () => {
-      // Twitter limit is 280
-      const longContent = 'A'.repeat(300)
+      // Bluesky limit is 300
+      const longContent = 'A'.repeat(400)
       const client = makeMockClient(longContent)
       const svc = new ContentGenerationService(client)
-      const result = await svc.generatePost('twitter', BASE_PARAMS)
+      const result = await svc.generatePost('bluesky', BASE_PARAMS)
 
       const combined = result.hashtags.length > 0
         ? `${result.content}\n\n${result.hashtags.join(' ')}`
         : result.content
-      expect(combined.length).toBeLessThanOrEqual(280)
+      expect(combined.length).toBeLessThanOrEqual(300)
     })
 
     // ── Unusable-output rejection (so failures log + surface) ──────────────────
@@ -122,18 +122,18 @@ describe('ContentGenerationService', () => {
     it('throws InferenceError when the model returns an empty response', async () => {
       const client = makeMockClient('   ')
       const svc = new ContentGenerationService(client)
-      await expect(svc.generatePost('twitter', BASE_PARAMS)).rejects.toBeInstanceOf(InferenceError)
+      await expect(svc.generatePost('bluesky', BASE_PARAMS)).rejects.toBeInstanceOf(InferenceError)
     })
 
     it('throws InferenceError when the model echoes the prompt instead of a post', async () => {
       // The kind of garbage a too-weak model returns: a restatement of the prompt.
       const echo =
-        'We need to produce a tweet for X (Twitter) under 280 characters total including hashtags. ' +
+        'We need to produce a post for Bluesky under 300 graphemes total including hashtags. ' +
         'Must have a strong hook, short punchy sentences. Use 3-5 emojis placed naturally. ' +
         'Append 3-7 relevant hashtags on a new line after the main content.'
       const client = makeMockClient(echo)
       const svc = new ContentGenerationService(client)
-      await expect(svc.generatePost('twitter', BASE_PARAMS)).rejects.toThrow(/echoed the prompt/i)
+      await expect(svc.generatePost('bluesky', BASE_PARAMS)).rejects.toThrow(/echoed the prompt/i)
     })
 
     it('does not falsely reject genuine content that happens to contain one signal phrase', async () => {
@@ -145,11 +145,11 @@ describe('ContentGenerationService', () => {
     })
 
     it('does not truncate content within the platform limit', async () => {
-      const content = 'Short tweet'
+      const content = 'Short post'
       const client = makeMockClient(content)
       const svc = new ContentGenerationService(client)
-      const result = await svc.generatePost('twitter', BASE_PARAMS)
-      expect(result.content).toBe('Short tweet')
+      const result = await svc.generatePost('bluesky', BASE_PARAMS)
+      expect(result.content).toBe('Short post')
     })
 
     it('passes maxTokens and temperature to the client', async () => {
@@ -259,12 +259,12 @@ describe('ContentGenerationService', () => {
       const svc = new ContentGenerationService(client)
       const params: ContentGenerationParams = {
         ...BASE_PARAMS,
-        platforms: ['linkedin', 'twitter', 'instagram'],
+        platforms: ['linkedin', 'bluesky', 'instagram'],
       }
       const results = await svc.generatePosts(params)
 
       expect(results).toHaveLength(3)
-      expect(results.map((r) => r.platform)).toEqual(['linkedin', 'twitter', 'instagram'])
+      expect(results.map((r) => r.platform)).toEqual(['linkedin', 'bluesky', 'instagram'])
       // One complete() call per platform
       expect(client.complete).toHaveBeenCalledTimes(3)
     })
@@ -272,7 +272,7 @@ describe('ContentGenerationService', () => {
     it('resolves with drafts for all platforms', async () => {
       const client = makeMockClient('Generated post')
       const svc = new ContentGenerationService(client)
-      const params: ContentGenerationParams = { ...BASE_PARAMS, platforms: ['reddit', 'facebook'] }
+      const params: ContentGenerationParams = { ...BASE_PARAMS, platforms: ['bluesky', 'facebook'] }
       const results = await svc.generatePosts(params)
 
       expect(results.every((r) => r.content === 'Generated post')).toBe(true)
@@ -289,7 +289,7 @@ describe('ContentGenerationService', () => {
         }),
       }
       const svc = new ContentGenerationService(client)
-      const params: ContentGenerationParams = { ...BASE_PARAMS, platforms: ['linkedin', 'twitter'] }
+      const params: ContentGenerationParams = { ...BASE_PARAMS, platforms: ['linkedin', 'bluesky'] }
 
       await expect(svc.generatePosts(params)).rejects.toThrow('Second call failed')
     })

@@ -9,8 +9,6 @@
 
 export interface PlatformClientIds {
   linkedin: string
-  twitter: string
-  reddit: string
   facebook: string
   instagram: string
   bluesky: string

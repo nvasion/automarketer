@@ -4,84 +4,90 @@ import { RateLimiter } from '../../../src/services/queue/RateLimiter'
 describe('RateLimiter', () => {
   it('allows requests up to the configured maximum', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 3, windowMs: 60_000 },
+      linkedin: { maxRequests: 3, windowMs: 60_000 },
     })
     const now = 1_000_000
-    expect(limiter.canSend('twitter', now)).toBe(true)
-    limiter.recordSend('twitter', now)
-    limiter.recordSend('twitter', now)
-    limiter.recordSend('twitter', now)
-    expect(limiter.canSend('twitter', now)).toBe(false)
+    expect(limiter.canSend('linkedin', now)).toBe(true)
+    limiter.recordSend('linkedin', now)
+    limiter.recordSend('linkedin', now)
+    limiter.recordSend('linkedin', now)
+    expect(limiter.canSend('linkedin', now)).toBe(false)
   })
 
   it('reports next-available time when saturated', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 2, windowMs: 60_000 },
+      linkedin: { maxRequests: 2, windowMs: 60_000 },
     })
     const now = 1_000_000
-    limiter.recordSend('twitter', now)
-    limiter.recordSend('twitter', now + 1_000)
-    expect(limiter.canSend('twitter', now + 1_000)).toBe(false)
+    limiter.recordSend('linkedin', now)
+    limiter.recordSend('linkedin', now + 1_000)
+    expect(limiter.canSend('linkedin', now + 1_000)).toBe(false)
     // First hit was at `now`; next available = now + 60_000
-    expect(limiter.nextAvailable('twitter', now + 1_000)).toBe(now + 60_000)
+    expect(limiter.nextAvailable('linkedin', now + 1_000)).toBe(now + 60_000)
   })
 
   it('prunes hits older than the window so capacity is restored', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 1, windowMs: 1_000 },
+      linkedin: { maxRequests: 1, windowMs: 1_000 },
     })
     const now = 1_000_000
-    limiter.recordSend('twitter', now)
-    expect(limiter.canSend('twitter', now)).toBe(false)
+    limiter.recordSend('linkedin', now)
+    expect(limiter.canSend('linkedin', now)).toBe(false)
     // After window elapses, hit is pruned
-    expect(limiter.canSend('twitter', now + 1_001)).toBe(true)
+    expect(limiter.canSend('linkedin', now + 1_001)).toBe(true)
   })
 
   it('tracks distinct counters per platform', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 1, windowMs: 60_000 },
-      reddit: { maxRequests: 1, windowMs: 60_000 },
+      linkedin: { maxRequests: 1, windowMs: 60_000 },
+      facebook: { maxRequests: 1, windowMs: 60_000 },
     })
     const now = 1_000_000
-    limiter.recordSend('twitter', now)
-    expect(limiter.canSend('twitter', now)).toBe(false)
-    expect(limiter.canSend('reddit', now)).toBe(true)
+    limiter.recordSend('linkedin', now)
+    expect(limiter.canSend('linkedin', now)).toBe(false)
+    expect(limiter.canSend('facebook', now)).toBe(true)
   })
 
   it('nextAvailable returns now when not saturated', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 5, windowMs: 60_000 },
+      linkedin: { maxRequests: 5, windowMs: 60_000 },
     })
     const now = 1_000_000
-    expect(limiter.nextAvailable('twitter', now)).toBe(now)
+    expect(limiter.nextAvailable('linkedin', now)).toBe(now)
   })
 
   it('reset() clears every counter', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 1, windowMs: 60_000 },
+      linkedin: { maxRequests: 1, windowMs: 60_000 },
     })
     const now = 1_000_000
-    limiter.recordSend('twitter', now)
-    expect(limiter.canSend('twitter', now)).toBe(false)
+    limiter.recordSend('linkedin', now)
+    expect(limiter.canSend('linkedin', now)).toBe(false)
     limiter.reset()
-    expect(limiter.canSend('twitter', now)).toBe(true)
+    expect(limiter.canSend('linkedin', now)).toBe(true)
   })
 
   it('currentUsage reflects active hits within the window', () => {
     const limiter = new RateLimiter({
-      twitter: { maxRequests: 5, windowMs: 1_000 },
+      linkedin: { maxRequests: 5, windowMs: 1_000 },
     })
     const now = 1_000_000
-    limiter.recordSend('twitter', now)
-    limiter.recordSend('twitter', now + 100)
-    expect(limiter.currentUsage('twitter', now + 100)).toBe(2)
+    limiter.recordSend('linkedin', now)
+    limiter.recordSend('linkedin', now + 100)
+    expect(limiter.currentUsage('linkedin', now + 100)).toBe(2)
     // After the window, both pruned
-    expect(limiter.currentUsage('twitter', now + 2_000)).toBe(0)
+    expect(limiter.currentUsage('linkedin', now + 2_000)).toBe(0)
   })
 
   it('uses default rate-limit config for platforms when no override given', () => {
     const limiter = new RateLimiter()
-    // twitter default is 17 / 24h — should accept at least the first request
-    expect(limiter.canSend('twitter', 1_000_000)).toBe(true)
+    // instagram default is 25 / 24h — accepts 25 requests, then saturates
+    const now = 1_000_000
+    for (let i = 0; i < 25; i++) {
+      expect(limiter.canSend('instagram', now)).toBe(true)
+      limiter.recordSend('instagram', now)
+    }
+    expect(limiter.canSend('instagram', now)).toBe(false)
+    expect(limiter.nextAvailable('instagram', now)).toBe(now + 24 * 60 * 60 * 1_000)
   })
 })

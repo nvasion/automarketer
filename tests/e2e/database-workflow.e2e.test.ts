@@ -39,7 +39,7 @@ const BASE_CAMPAIGN: CreateCampaignInput = {
   status: 'draft',
   tone: 'professional',
   targetAudience: 'QA engineers',
-  platforms: ['linkedin', 'twitter'],
+  platforms: ['linkedin', 'bluesky'],
   screenshots: [],
   posts: [],
 }
@@ -67,7 +67,7 @@ describe('Full CRUD lifecycle', () => {
     expect(created.websiteUrl).toBe('https://e2e-test.example.com')
     expect(created.status).toBe('draft')
     expect(created.tone).toBe('professional')
-    expect(created.platforms).toEqual(['linkedin', 'twitter'])
+    expect(created.platforms).toEqual(['linkedin', 'bluesky'])
     expect(typeof created.createdAt).toBe('string')
     expect(typeof created.updatedAt).toBe('string')
 
@@ -329,7 +329,7 @@ describe('Data integrity across API boundaries', () => {
       status: 'draft',
       tone: 'casual',
       targetAudience: 'Frontend developers',
-      platforms: ['twitter', 'instagram', 'facebook'],
+      platforms: ['bluesky', 'instagram', 'facebook'],
       screenshots: [],
       posts: [],
     }
@@ -351,14 +351,14 @@ describe('Data integrity across API boundaries', () => {
   it('partial update does not overwrite unspecified fields', async () => {
     const created = await createCampaign({
       ...BASE_CAMPAIGN,
-      platforms: ['reddit', 'facebook'],
+      platforms: ['linkedin', 'facebook'],
       tone: 'informative',
     })
 
     const updated = await updateCampaign(created.id, { name: 'Partial Update' })
 
     expect(updated.name).toBe('Partial Update')
-    expect(updated.platforms).toEqual(['reddit', 'facebook'])
+    expect(updated.platforms).toEqual(['linkedin', 'facebook'])
     expect(updated.tone).toBe('informative')
     expect(updated.websiteUrl).toBe(BASE_CAMPAIGN.websiteUrl)
   })
