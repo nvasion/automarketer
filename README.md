@@ -420,6 +420,7 @@ The Express server runs on port `3001` and is proxied by Vite under `/api/*` dur
 | `GET` | `/api/ai-prefs` | `auth_token` cookie | Returns the user's saved AI generation preferences, or `null` |
 | `PUT` | `/api/ai-prefs` | `auth_token` cookie | Saves the user's AI generation preferences (never API keys) |
 | `GET` | `/api/health` | No | Service health check |
+| `GET` | `/api/ready` | No | 200 when the database answers, else 503 (monitoring) |
 
 > **Security note:** Tokens are stored exclusively in `httpOnly` cookies set by the server. No token is ever placed in the JSON response body or `localStorage`, which eliminates XSS-based session-hijacking risk. The browser attaches the cookie automatically on every request via `credentials: 'include'`.
 
